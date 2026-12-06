@@ -175,11 +175,6 @@ export const SiteRuleSchema = z.object({
 export type SiteRule = z.infer<typeof SiteRuleSchema>;
 
 export const InteractionSettingsSchema = z.object({
-  floatingBall: z.object({
-    enabled: z.boolean(),
-    side: z.enum(['right', 'left']),
-    topPercent: z.number().min(5).max(90),
-  }),
   selectionPopup: z.object({
     enabled: z.boolean(),
     showMiniIcon: z.boolean(),
@@ -424,11 +419,6 @@ export const DEFAULT_CONFIG: AppConfig = {
     fontScale: 0.96,
   },
   interactions: {
-    floatingBall: {
-      enabled: true,
-      side: 'right',
-      topPercent: 58,
-    },
     selectionPopup: {
       enabled: true,
       showMiniIcon: true,

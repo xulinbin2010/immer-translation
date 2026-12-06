@@ -1,16 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { applyDisplaySettingsVars } from '../../src/dom/renderer';
-import { FloatingBallApp, UndoToastApp } from '../../src/features/floatingBall';
 import { HoverTranslateController } from '../../src/features/hoverTranslate';
 import { InputTranslateController, type UndoToastRequest } from '../../src/features/inputTranslate';
 import { PageTranslateController } from '../../src/features/pageTranslate';
 import { SelectionPopupApp } from '../../src/features/selectionPopup';
+import { UndoToastApp } from '../../src/features/toast';
 import { YouTubeSubtitlesController } from '../../src/features/youtubeSubtitles';
 import { getConfig, subscribeConfig, updateConfig } from '../../src/storage/configStore';
-import { DEFAULT_CONFIG, type AppConfig, type DisplayMode, type DisplayStyle } from '../../src/types/config';
-import type { BackgroundRequest, TabCommand } from '../../src/types/message';
-import type { PageStatus, YouTubeSubtitleStatus } from '../../src/types/translation';
+import { DEFAULT_CONFIG, type AppConfig } from '../../src/types/config';
+import type { TabCommand } from '../../src/types/message';
 import './ui.css';
 
 export default defineContentScript({
@@ -41,7 +40,7 @@ export default defineContentScript({
       current: null,
     };
 
-    // Mount Shadow DOM UI for floating ball, selection card, and undo toast
+    // Mount Shadow DOM UI for selection card and undo/reload toast (zero page floating ball)
     const ui = await createShadowRootUi(ctx, {
       name: 'immer-translate-ui',
       position: 'inline',
@@ -54,10 +53,6 @@ export default defineContentScript({
 
         const OverlayRoot: React.FC = () => {
           const [cfg, setCfg] = useState<AppConfig>(currentConfig);
-          const [pageStatus, setPageStatus] = useState<PageStatus>(pageController.getStatus());
-          const [ytStatus, setYtStatus] = useState<YouTubeSubtitleStatus | null>(
-            ytController?.getStatus() ?? null
-          );
           const [toast, setToast] = useState<UndoToastRequest | null>(null);
           const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -75,7 +70,6 @@ export default defineContentScript({
           }, []);
 
           useEffect(() => {
-            const unsubPage = pageController.subscribeStatus(setPageStatus);
             const unsubCfg = subscribeConfig((next) => {
               currentConfig = next;
               setCfg(next);
@@ -83,73 +77,13 @@ export default defineContentScript({
               pageController.onConfigChanged(next);
               ytController?.updateConfig(next);
             });
-            const ytInterval = ytController
-              ? setInterval(() => setYtStatus(ytController.getStatus()), 1000)
-              : null;
             return () => {
-              unsubPage();
               unsubCfg();
-              if (ytInterval) clearInterval(ytInterval);
             };
           }, []);
 
-          const handleToggleDomain = async (kind: 'auto' | 'never') => {
-            const host = window.location.hostname;
-            await updateConfig((draft) => {
-              const autoList = draft.domainRules.autoTranslateDomains.filter((d) => d !== host);
-              const neverList = draft.domainRules.neverTranslateDomains.filter((d) => d !== host);
-              if (kind === 'auto') {
-                const exists = draft.domainRules.autoTranslateDomains.includes(host);
-                draft.domainRules.autoTranslateDomains = exists ? autoList : [...autoList, host];
-                draft.domainRules.neverTranslateDomains = neverList;
-              } else {
-                const exists = draft.domainRules.neverTranslateDomains.includes(host);
-                draft.domainRules.neverTranslateDomains = exists ? neverList : [...neverList, host];
-                draft.domainRules.autoTranslateDomains = autoList;
-              }
-              return draft;
-            });
-          };
-
           return (
             <>
-              <FloatingBallApp
-                config={cfg}
-                status={pageStatus}
-                ytStatus={ytStatus}
-                onToggleTranslate={() => pageController.toggle()}
-                onSetDisplayMode={(mode: DisplayMode) => {
-                  void updateConfig((d) => ({ ...d, display: { ...d.display, mode } })).catch(() => {});
-                  pageController.setDisplayMode(mode);
-                }}
-                onChangePreset={(presetId: string) => {
-                  void updateConfig((d) => ({ ...d, activePresetId: presetId })).catch(() => {});
-                }}
-                onChangeStyle={(style: DisplayStyle) => {
-                  void updateConfig((d) => ({ ...d, display: { ...d.display, style } })).catch(() => {});
-                }}
-                onToggleDomainRule={(kind) => void handleToggleDomain(kind).catch(() => {})}
-                onToggleYouTubeSubtitles={() => {
-                  void ytController?.toggle().then(setYtStatus).catch(() => {});
-                }}
-                onOpenOptions={() => {
-                  if (chrome.runtime?.id) {
-                    void chrome.runtime
-                      .sendMessage({ type: 'OPEN_OPTIONS' } satisfies BackgroundRequest)
-                      .catch(() => {});
-                  }
-                }}
-                onSaveTopPercent={(topPercent: number) => {
-                  void updateConfig((d) => ({
-                    ...d,
-                    interactions: {
-                      ...d.interactions,
-                      floatingBall: { ...d.interactions.floatingBall, topPercent },
-                    },
-                  })).catch(() => {});
-                }}
-                onHideTemporarily={() => {}}
-              />
               <SelectionPopupApp config={cfg} externalTriggerRef={externalSelectionRef} />
               <UndoToastApp
                 message={toast?.message ?? null}

@@ -1058,52 +1058,6 @@ export const App: React.FC = () => {
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
-              {/* Floating Ball */}
-              <div className="p-5 flex items-center justify-between gap-4">
-                <div>
-                  <div className="font-semibold text-sm text-slate-900">网页右侧悬浮球</div>
-                  <div className="text-xs text-slate-500 mt-0.5">支持上下拖拽位置、点击翻译整页与悬停快捷菜单</div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <select
-                    value={config.interactions.floatingBall.side}
-                    onChange={(e) =>
-                      void persist({
-                        ...config,
-                        interactions: {
-                          ...config.interactions,
-                          floatingBall: {
-                            ...config.interactions.floatingBall,
-                            side: e.target.value as 'left' | 'right',
-                          },
-                        },
-                      })
-                    }
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
-                  >
-                    <option value="right">右侧停靠</option>
-                    <option value="left">左侧停靠</option>
-                  </select>
-                  <input
-                    type="checkbox"
-                    checked={config.interactions.floatingBall.enabled}
-                    onChange={(e) =>
-                      void persist({
-                        ...config,
-                        interactions: {
-                          ...config.interactions,
-                          floatingBall: {
-                            ...config.interactions.floatingBall,
-                            enabled: e.target.checked,
-                          },
-                        },
-                      })
-                    }
-                    className="h-4 w-4"
-                  />
-                </div>
-              </div>
-
               {/* Selection Popup */}
               <div className="p-5 flex items-center justify-between gap-4">
                 <div>

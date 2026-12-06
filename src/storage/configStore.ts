@@ -53,10 +53,6 @@ export function mergeWithDefaults(raw: unknown): AppConfig {
       ...(obj.display ?? {}),
     },
     interactions: {
-      floatingBall: {
-        ...DEFAULT_CONFIG.interactions.floatingBall,
-        ...(obj.interactions?.floatingBall ?? {}),
-      },
       selectionPopup: {
         ...DEFAULT_CONFIG.interactions.selectionPopup,
         ...(obj.interactions?.selectionPopup ?? {}),
