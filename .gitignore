@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.output/
+.wxt/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*

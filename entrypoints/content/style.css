@@ -1,0 +1,204 @@
+:root {
+  --it-text-color: #1d5fa7;
+  --it-accent-color: #1d5fa7;
+  --it-font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --it-font-scale: 0.96;
+  --it-yt-trans-color: #7dd3fc;
+}
+
+.it-trans-wrapper {
+  color: var(--it-text-color);
+  font-family: var(--it-font-family);
+}
+
+.it-trans-wrapper code,
+.it-trans-wrapper kbd,
+.it-trans-wrapper var,
+.it-trans-wrapper samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.it-trans-wrapper a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.it-trans-wrapper.it-block {
+  display: block;
+  margin-top: 0.35em;
+  margin-bottom: 0.25em;
+  font-size: calc(1em * var(--it-font-scale));
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.it-trans-wrapper.it-inline {
+  display: inline;
+  margin-left: 0.4em;
+  font-size: calc(0.95em * var(--it-font-scale));
+}
+
+/* Style 1: Fresh Color + Font (Default) */
+.it-style-dimmed {
+  opacity: 0.96;
+}
+
+/* Style 2: Dashed Underline */
+.it-style-underline {
+  border-bottom: 1.5px dashed var(--it-accent-color);
+  padding-bottom: 1px;
+}
+
+/* Style 3: Left Blockquote Border */
+.it-style-blockquote.it-block {
+  border-left: 3px solid var(--it-accent-color);
+  padding-left: 0.65em;
+  opacity: 0.92;
+}
+
+/* Style 4: Soft Highlight */
+.it-style-highlight {
+  background: color-mix(in srgb, var(--it-accent-color) 11%, transparent);
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+}
+
+/* Style 5: Blur Learning Mode */
+.it-style-blur-learning {
+  filter: blur(4.5px);
+  transition: filter 0.18s ease;
+  cursor: pointer;
+}
+.it-style-blur-learning:hover {
+  filter: blur(0);
+}
+
+/* Loading & Error States */
+.it-loading-dots {
+  display: inline-block;
+  font-size: 0.85em;
+  opacity: 0.55;
+  animation: it-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes it-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
+}
+
+.it-error {
+  font-size: 0.85em;
+  color: #dc2626;
+  opacity: 0.92;
+}
+
+.it-retry-btn {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.it-retry-btn:hover {
+  background: #fee2e2;
+}
+
+/* Translated-only mode hides original wrapper span cleanly and restores host text color */
+.it-only-translated > [data-it-orig='1'] {
+  display: none !important;
+}
+.it-only-translated > .it-trans-wrapper {
+  color: inherit !important;
+  opacity: 1;
+}
+.it-only-translated > .it-trans-wrapper.it-block {
+  margin-top: 0;
+}
+.it-only-translated > .it-trans-wrapper.it-inline {
+  margin-left: 0;
+}
+
+/* Hover modifier highlight */
+.it-hover-highlight {
+  outline: 2px dashed var(--it-accent-color) !important;
+  outline-offset: 3px !important;
+  border-radius: 4px;
+}
+
+/* YouTube Bilingual Subtitles */
+#movie_player.it-yt-bilingual-active .ytp-caption-window-container {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.it-yt-sub-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  vertical-align: top;
+}
+
+.it-yt-btn-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.92);
+  transition: all 0.15s ease;
+}
+
+.it-yt-sub-btn-active .it-yt-btn-badge {
+  background: #3b82f6;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.it-yt-overlay {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 86%;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(12, 14, 18, 0.76);
+  backdrop-filter: blur(4px);
+  text-align: center;
+  cursor: ns-resize;
+  user-select: text;
+  pointer-events: auto;
+  transition: bottom 0.18s ease;
+}
+
+#movie_player.ytp-autohide .it-yt-overlay {
+  bottom: 24px !important;
+}
+
+.it-yt-line {
+  line-height: 1.38;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.it-yt-source {
+  color: #f8fafc;
+  font-weight: 600;
+  font-size: 1.06em;
+}
+
+.it-yt-trans {
+  color: var(--it-yt-trans-color);
+  font-family: var(--it-font-family);
+  font-weight: 500;
+  font-size: 0.85em;
+}
