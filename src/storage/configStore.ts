@@ -57,10 +57,6 @@ export function mergeWithDefaults(raw: unknown): AppConfig {
         ...DEFAULT_CONFIG.interactions.selectionPopup,
         ...(obj.interactions?.selectionPopup ?? {}),
       },
-      hoverTranslate: {
-        ...DEFAULT_CONFIG.interactions.hoverTranslate,
-        ...(obj.interactions?.hoverTranslate ?? {}),
-      },
       inputTranslate: {
         ...DEFAULT_CONFIG.interactions.inputTranslate,
         ...(obj.interactions?.inputTranslate ?? {}),

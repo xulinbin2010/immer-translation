@@ -15,13 +15,60 @@ import type {
 import type { BatchTranslationItem, BatchTranslationResultItem } from '../src/types/translation';
 import { sha256Hex } from '../src/utils/hash';
 
-async function sendCommandToActiveTab(cmd: TabCommand): Promise<void> {
+const ACTIVE_ICON_PATHS = {
+  16: 'icon/16.png',
+  32: 'icon/32.png',
+  48: 'icon/48.png',
+  128: 'icon/128.png',
+};
+
+const INACTIVE_ICON_PATHS = {
+  16: 'icon/inactive-16.png',
+  32: 'icon/inactive-32.png',
+  48: 'icon/inactive-48.png',
+  128: 'icon/inactive-128.png',
+};
+
+function isInjectableUrl(url?: string): boolean {
+  if (!url || !/^https?:\/\//i.test(url)) return false;
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id || !/^https?:\/\//i.test(tab.url || '')) return;
-    await chrome.tabs.sendMessage(tab.id, cmd).catch(() => {});
+    const u = new URL(url);
+    if (
+      u.hostname === 'chromewebstore.google.com' ||
+      (u.hostname === 'chrome.google.com' && u.pathname.startsWith('/webstore')) ||
+      (u.hostname === 'microsoftedge.microsoft.com' && u.pathname.startsWith('/addons'))
+    ) {
+      return false;
+    }
+    return true;
   } catch {
-    // Ignore tabs without content script
+    return false;
+  }
+}
+
+async function injectContentScriptsToTab(tabId: number, url?: string): Promise<boolean> {
+  if (!isInjectableUrl(url)) return false;
+  try {
+    await chrome.scripting.insertCSS({
+      target: { tabId },
+      files: ['content-scripts/host-styles.css'],
+    });
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['content-scripts/content.js'],
+    });
+    if (url && /(^|\.)youtube\.com/i.test(new URL(url).hostname)) {
+      await chrome.scripting
+        .executeScript({
+          target: { tabId },
+          files: ['content-scripts/youtube-main.js'],
+          world: 'MAIN',
+        })
+        .catch(() => {});
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -103,7 +150,10 @@ async function handleTranslateBatch(
   return { results: orderedResults, cacheHits };
 }
 
-async function handleRequest(msg: BackgroundRequest): Promise<unknown> {
+async function handleRequest(
+  msg: BackgroundRequest,
+  sender: chrome.runtime.MessageSender
+): Promise<unknown> {
   switch (msg.type) {
     case 'TRANSLATE_BATCH':
       return handleTranslateBatch(msg.payload);
@@ -156,6 +206,34 @@ async function handleRequest(msg: BackgroundRequest): Promise<unknown> {
       await chrome.runtime.openOptionsPage();
       return { opened: true };
     }
+
+    case 'UPDATE_TAB_ICON': {
+      const tabId = sender.tab?.id;
+      if (tabId == null) return { updated: false };
+      const { active, translating } = msg.payload;
+      try {
+        await chrome.action.setIcon({
+          tabId,
+          path: active ? ACTIVE_ICON_PATHS : INACTIVE_ICON_PATHS,
+        });
+        await chrome.action.setTitle({
+          tabId,
+          title: translating
+            ? 'ImmerTranslate（正在翻译…）'
+            : active
+              ? 'ImmerTranslate（已翻译）'
+              : 'ImmerTranslate（原文状态）',
+        });
+      } catch {
+        // Tab may have closed before icon update
+      }
+      return { updated: true };
+    }
+
+    case 'ENSURE_TAB_INJECTED': {
+      const injected = await injectContentScriptsToTab(msg.payload.tabId, msg.payload.url);
+      return { injected };
+    }
   }
 }
 
@@ -184,40 +262,44 @@ export default defineBackground(() => {
         }
       );
     });
+
+    // Auto-inject into already-open regular tabs so users don't have to manually refresh them
+    void chrome.tabs
+      .query({ url: ['http://*/*', 'https://*/*'] })
+      .then((tabs) =>
+        Promise.all(
+          tabs.map((tab) =>
+            tab.id != null && !tab.discarded
+              ? injectContentScriptsToTab(tab.id, tab.url)
+              : Promise.resolve(false)
+          )
+        )
+      )
+      .catch(() => {});
   });
 
   chrome.contextMenus.onClicked.addListener((info, tab) => {
-    if (!tab?.id || !/^https?:\/\//i.test(tab.url || '')) return;
-    if (info.menuItemId === 'it-toggle-page') {
-      void chrome.tabs
-        .sendMessage(tab.id, { type: 'PAGE_TOGGLE_TRANSLATE' } satisfies TabCommand)
-        .catch(() => {});
-    } else if (info.menuItemId === 'it-translate-selection' && info.selectionText) {
-      void chrome.tabs
-        .sendMessage(tab.id, {
-          type: 'CONTEXT_TRANSLATE_SELECTION',
-          payload: { text: info.selectionText },
-        } satisfies TabCommand)
-        .catch(() => {});
-    }
+    if (!tab?.id || !isInjectableUrl(tab.url)) return;
+    const cmd: TabCommand | null =
+      info.menuItemId === 'it-toggle-page'
+        ? { type: 'PAGE_TOGGLE_TRANSLATE' }
+        : info.menuItemId === 'it-translate-selection' && info.selectionText
+          ? { type: 'CONTEXT_TRANSLATE_SELECTION', payload: { text: info.selectionText } }
+          : null;
+    if (!cmd) return;
+
+    const tabId = tab.id;
+    void chrome.tabs.sendMessage(tabId, cmd).catch(async () => {
+      const ok = await injectContentScriptsToTab(tabId, tab.url);
+      if (ok) {
+        setTimeout(() => {
+          void chrome.tabs.sendMessage(tabId, cmd).catch(() => {});
+        }, 120);
+      }
+    });
   });
 
-  chrome.commands.onCommand.addListener((command) => {
-    if (command === 'toggle-page-translate') {
-      void sendCommandToActiveTab({ type: 'PAGE_TOGGLE_TRANSLATE' });
-    } else if (command === 'toggle-display-mode') {
-      void (async () => {
-        const cfg = await getConfig();
-        const nextMode = cfg.display.mode === 'bilingual' ? 'translated-only' : 'bilingual';
-        await sendCommandToActiveTab({
-          type: 'PAGE_SET_DISPLAY_MODE',
-          payload: { mode: nextMode },
-        });
-      })();
-    }
-  });
-
-  chrome.runtime.onMessage.addListener((message: BackgroundRequest, _sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((message: BackgroundRequest, sender, sendResponse) => {
     if (!message || typeof message !== 'object' || !('type' in message)) {
       return false;
     }
@@ -229,12 +311,14 @@ export default defineBackground(() => {
       'CACHE_STATS',
       'CACHE_CLEAR',
       'OPEN_OPTIONS',
+      'UPDATE_TAB_ICON',
+      'ENSURE_TAB_INJECTED',
     ];
     if (!known.includes(message.type)) {
       return false;
     }
 
-    void handleRequest(message)
+    void handleRequest(message, sender)
       .then((data) => {
         try {
           sendResponse({ ok: true, data } satisfies MessageResponse<unknown>);

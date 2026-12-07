@@ -98,7 +98,7 @@ Return ONLY a JSON object with this exact shape:
 export function buildInputMessages(text: string, targetLang: string): BuiltMessages {
   const langName = formatLanguageName(targetLang);
   return {
-    system: `You are a precise translator for text input fields (comments, search queries, chat prompts). Translate directly into natural, idiomatic ${langName}. Return ONLY the translated text without quotes, explanations, or markdown formatting.`,
+    system: `You are a precise translator. Translate directly into natural, idiomatic ${langName}. Strictly preserve the original line breaks, paragraph spacing, and list formatting. Return ONLY the translated text without quotes, explanations, or extra wrappers.`,
     user: text,
   };
 }

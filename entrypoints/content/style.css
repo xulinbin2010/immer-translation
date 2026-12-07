@@ -122,13 +122,6 @@
   margin-left: 0;
 }
 
-/* Hover modifier highlight */
-.it-hover-highlight {
-  outline: 2px dashed var(--it-accent-color) !important;
-  outline-offset: 3px !important;
-  border-radius: 4px;
-}
-
 /* YouTube Bilingual Subtitles */
 #movie_player.it-yt-bilingual-active .ytp-caption-window-container {
   opacity: 0 !important;

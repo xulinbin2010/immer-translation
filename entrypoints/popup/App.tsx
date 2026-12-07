@@ -16,9 +16,24 @@ import {
   type AppConfig,
   type DisplayMode,
   type DisplayStyle,
+  type TranslationScope,
 } from '../../src/types/config';
-import type { TabCommand } from '../../src/types/message';
+import type { BackgroundRequest, TabCommand } from '../../src/types/message';
 import type { PageStatus, YouTubeSubtitleStatus } from '../../src/types/translation';
+
+function isRestrictedBrowserPage(url?: string): boolean {
+  if (!url || !/^https?:\/\//i.test(url)) return true;
+  try {
+    const u = new URL(url);
+    return (
+      u.hostname === 'chromewebstore.google.com' ||
+      (u.hostname === 'chrome.google.com' && u.pathname.startsWith('/webstore')) ||
+      (u.hostname === 'microsoftedge.microsoft.com' && u.pathname.startsWith('/addons'))
+    );
+  } catch {
+    return true;
+  }
+}
 
 const STYLE_OPTIONS: Array<{ value: DisplayStyle; label: string }> = [
   { value: 'dimmed', label: '清新配色' },
@@ -34,7 +49,8 @@ export const App: React.FC = () => {
   const [hostname, setHostname] = useState('');
   const [pageStatus, setPageStatus] = useState<PageStatus | null>(null);
   const [ytStatus, setYtStatus] = useState<YouTubeSubtitleStatus | null>(null);
-  const [unreachable, setUnreachable] = useState(false);
+  const [unreachableReason, setUnreachableReason] = useState<'restricted' | 'failed' | null>(null);
+  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -42,29 +58,32 @@ export const App: React.FC = () => {
       setConfig(cfg);
 
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab?.id != null) {
-        setTabId(tab.id);
-        let parsedHost = '';
-        const isHttpTab = /^https?:\/\//i.test(tab.url || '');
+      if (tab?.id == null) return;
+
+      setTabId(tab.id);
+      let parsedHost = '';
+      try {
+        const u = new URL(tab.url || '');
+        parsedHost = u.hostname;
+        setHostname(parsedHost);
+      } catch {
+        setHostname('');
+      }
+
+      if (isRestrictedBrowserPage(tab.url)) {
+        setUnreachableReason('restricted');
+        return;
+      }
+
+      const fetchTabStatuses = async (targetTabId: number): Promise<boolean> => {
         try {
-          const u = new URL(tab.url || '');
-          parsedHost = u.hostname;
-          setHostname(parsedHost);
-        } catch {
-          setHostname('');
-        }
-        if (!isHttpTab) {
-          setUnreachable(true);
-          return;
-        }
-        try {
-          const status = (await chrome.tabs.sendMessage(tab.id, {
+          const status = (await chrome.tabs.sendMessage(targetTabId, {
             type: 'PAGE_GET_STATUS',
           } satisfies TabCommand)) as PageStatus;
           setPageStatus(status);
           if (parsedHost.endsWith('youtube.com')) {
             try {
-              const yt = (await chrome.tabs.sendMessage(tab.id, {
+              const yt = (await chrome.tabs.sendMessage(targetTabId, {
                 type: 'YT_GET_STATUS',
               } satisfies TabCommand)) as YouTubeSubtitleStatus;
               setYtStatus(yt);
@@ -72,9 +91,31 @@ export const App: React.FC = () => {
               // Ignore
             }
           }
+          return true;
         } catch {
-          setUnreachable(true);
+          return false;
         }
+      };
+
+      const ok = await fetchTabStatuses(tab.id);
+      if (ok) return;
+
+      // Tab was already open before extension install/reload — hot-inject without refreshing page
+      setConnecting(true);
+      try {
+        await chrome.runtime.sendMessage({
+          type: 'ENSURE_TAB_INJECTED',
+          payload: { tabId: tab.id, url: tab.url },
+        } satisfies BackgroundRequest);
+        await new Promise((r) => setTimeout(r, 150));
+        const retried = await fetchTabStatuses(tab.id);
+        if (!retried) {
+          setUnreachableReason('failed');
+        }
+      } catch {
+        setUnreachableReason('failed');
+      } finally {
+        setConnecting(false);
       }
     })();
   }, []);
@@ -102,6 +143,13 @@ export const App: React.FC = () => {
     const updated = await updateConfig((d) => ({ ...d, display: { ...d.display, mode } }));
     setConfig(updated);
     const next = await sendTab<PageStatus>({ type: 'PAGE_SET_DISPLAY_MODE', payload: { mode } });
+    if (next) setPageStatus(next);
+  };
+
+  const handleScopeChange = async (scope: TranslationScope) => {
+    const updated = await updateConfig((d) => ({ ...d, display: { ...d.display, scope } }));
+    setConfig(updated);
+    const next = await sendTab<PageStatus>({ type: 'PAGE_SET_SCOPE', payload: { scope } });
     if (next) setPageStatus(next);
   };
 
@@ -163,9 +211,17 @@ export const App: React.FC = () => {
       </div>
 
       {/* Primary Action */}
-      {unreachable ? (
+      {connecting ? (
+        <div className="rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-700">
+          正在接入当前标签页…
+        </div>
+      ) : unreachableReason === 'restricted' ? (
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
-          当前标签页为浏览器内置页面或暂未注入脚本，请刷新普通网页后使用。
+          当前为浏览器系统受限页面（如 chrome:// 或应用商店），Chrome 不允许在此运行扩展。
+        </div>
+      ) : unreachableReason === 'failed' ? (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+          当前页面暂无法接入翻译脚本，请稍后重试或刷新页面。
         </div>
       ) : (
         <div className="flex gap-2">
@@ -179,7 +235,7 @@ export const App: React.FC = () => {
             }`}
           >
             <Languages className="h-4 w-4" />
-            {isTranslated ? '还原原文 (Alt+A)' : '翻译当前网页 (Alt+A)'}
+            {isTranslated ? '还原原文' : '翻译当前网页'}
           </button>
           {isTranslated && (
             <button
@@ -238,6 +294,32 @@ export const App: React.FC = () => {
           }`}
         >
           仅看译文
+        </button>
+      </div>
+
+      {/* Translation Scope Segmented */}
+      <div className="grid grid-cols-2 gap-1 bg-slate-200/70 p-1 rounded-xl">
+        <button
+          type="button"
+          onClick={() => void handleScopeChange('smart')}
+          className={`py-1.5 rounded-lg text-xs font-medium transition ${
+            config.display.scope === 'smart'
+              ? 'bg-white text-blue-600 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          智能正文
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleScopeChange('full')}
+          className={`py-1.5 rounded-lg text-xs font-medium transition ${
+            config.display.scope === 'full'
+              ? 'bg-white text-blue-600 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          全页（含菜单/卡片）
         </button>
       </div>
 

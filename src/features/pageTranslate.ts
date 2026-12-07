@@ -11,7 +11,7 @@ import {
   type RenderedBlockRef,
 } from '../dom/renderer';
 import { getActivePreset } from '../storage/configStore';
-import type { AppConfig, DisplayMode } from '../types/config';
+import type { AppConfig, DisplayMode, TranslationScope } from '../types/config';
 import type {
   BackgroundRequest,
   MessageResponse,
@@ -36,6 +36,7 @@ export class PageTranslateController {
   private inflightCount = 0;
   private statusListeners = new Set<(status: PageStatus) => void>();
   private lastUrl = '';
+  private scopeOverride: TranslationScope | null = null;
 
   constructor(
     private getConfig: () => AppConfig,
@@ -116,7 +117,18 @@ export class PageTranslateController {
     this.emitStatus();
   }
 
+  setScope(scope: TranslationScope): void {
+    this.scopeOverride = scope;
+    if (this.state === 'idle') return;
+    if (scope === 'full') {
+      this.scanAndObserve(document);
+    } else {
+      this.retranslate();
+    }
+  }
+
   onConfigChanged(nextConfig: AppConfig): void {
+    this.scopeOverride = null;
     updateRenderedDisplaySettings(this.renderedRefs, nextConfig.display);
     if (this.scheduler) {
       const preset = getActivePreset(nextConfig);
@@ -198,10 +210,12 @@ export class PageTranslateController {
 
   private scanAndObserve(root: ParentNode): void {
     const cfg = this.getConfig();
+    const activeScope = this.scopeOverride ?? cfg.display.scope;
     const blocks = extractTranslatableBlocks(
       root,
       cfg.targetLang,
-      cfg.domainRules.customSiteRules
+      cfg.domainRules.customSiteRules,
+      activeScope
     );
 
     if (blocks.length === 0 && this.inflightCount === 0 && this.renderedRefs.size === 0) {

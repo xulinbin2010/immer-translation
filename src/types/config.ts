@@ -61,6 +61,9 @@ export type DisplayStyle = z.infer<typeof DisplayStyleSchema>;
 export const DisplayModeSchema = z.enum(['bilingual', 'translated-only']);
 export type DisplayMode = z.infer<typeof DisplayModeSchema>;
 
+export const TranslationScopeSchema = z.enum(['smart', 'full']);
+export type TranslationScope = z.infer<typeof TranslationScopeSchema>;
+
 export const ColorPresetIdSchema = z.enum([
   'ocean-blue',
   'jade-green',
@@ -160,9 +163,6 @@ export const FONT_FAMILY_PRESETS: Record<TranslationFontFamily, FontFamilyPreset
   },
 };
 
-export const ModifierKeySchema = z.enum(['Alt', 'Shift', 'Control', 'Meta', 'None']);
-export type ModifierKey = z.infer<typeof ModifierKeySchema>;
-
 export const SiteRuleSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -178,10 +178,6 @@ export const InteractionSettingsSchema = z.object({
   selectionPopup: z.object({
     enabled: z.boolean(),
     showMiniIcon: z.boolean(),
-  }),
-  hoverTranslate: z.object({
-    enabled: z.boolean(),
-    modifierKey: ModifierKeySchema,
   }),
   inputTranslate: z.object({
     enabled: z.boolean(),
@@ -201,6 +197,7 @@ export type InteractionSettings = z.infer<typeof InteractionSettingsSchema>;
 
 export const DisplaySettingsSchema = z.object({
   mode: DisplayModeSchema,
+  scope: TranslationScopeSchema.default('smart'),
   style: DisplayStyleSchema,
   colorPreset: ColorPresetIdSchema.default('ocean-blue'),
   customTextColor: z.string().default('#1d5fa7'),
@@ -295,7 +292,7 @@ export const ENGINE_TEMPLATES: Omit<EnginePreset, 'id'>[] = [
     name: '微软 Edge 免费翻译（免配置）',
     type: 'microsoft-free',
     apiKey: '',
-    baseUrl: 'https://api-edge.cognitive.microsofttranslator.com',
+    baseUrl: 'https://edge.microsoft.com',
     model: 'edge-free',
     temperature: 0,
     maxTokens: 2048,
@@ -411,6 +408,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   glossary: [],
   display: {
     mode: 'bilingual',
+    scope: 'smart',
     style: 'dimmed',
     colorPreset: 'ocean-blue',
     customTextColor: '#1d5fa7',
@@ -422,10 +420,6 @@ export const DEFAULT_CONFIG: AppConfig = {
     selectionPopup: {
       enabled: true,
       showMiniIcon: true,
-    },
-    hoverTranslate: {
-      enabled: true,
-      modifierKey: 'Alt',
     },
     inputTranslate: {
       enabled: true,

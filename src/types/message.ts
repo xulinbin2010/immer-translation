@@ -1,4 +1,4 @@
-import type { DisplayMode, EnginePreset } from './config';
+import type { DisplayMode, EnginePreset, TranslationScope } from './config';
 import type {
   BatchTranslationItem,
   BatchTranslationResultItem,
@@ -50,11 +50,26 @@ export type BackgroundRequest =
     }
   | {
       type: 'OPEN_OPTIONS';
+    }
+  | {
+      type: 'UPDATE_TAB_ICON';
+      payload: {
+        active: boolean;
+        translating?: boolean;
+      };
+    }
+  | {
+      type: 'ENSURE_TAB_INJECTED';
+      payload: {
+        tabId: number;
+        url?: string;
+      };
     };
 
 export type TabCommand =
   | { type: 'PAGE_TOGGLE_TRANSLATE' }
   | { type: 'PAGE_SET_DISPLAY_MODE'; payload: { mode: DisplayMode } }
+  | { type: 'PAGE_SET_SCOPE'; payload: { scope: TranslationScope } }
   | { type: 'PAGE_GET_STATUS' }
   | { type: 'PAGE_RETRANSLATE' }
   | { type: 'YT_TOGGLE_SUBTITLES' }

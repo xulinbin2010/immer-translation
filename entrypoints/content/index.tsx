@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { applyDisplaySettingsVars } from '../../src/dom/renderer';
-import { HoverTranslateController } from '../../src/features/hoverTranslate';
 import { InputTranslateController, type UndoToastRequest } from '../../src/features/inputTranslate';
 import { PageTranslateController } from '../../src/features/pageTranslate';
 import { SelectionPopupApp } from '../../src/features/selectionPopup';
@@ -9,7 +8,8 @@ import { UndoToastApp } from '../../src/features/toast';
 import { YouTubeSubtitlesController } from '../../src/features/youtubeSubtitles';
 import { getConfig, subscribeConfig, updateConfig } from '../../src/storage/configStore';
 import { DEFAULT_CONFIG, type AppConfig } from '../../src/types/config';
-import type { TabCommand } from '../../src/types/message';
+import type { BackgroundRequest, TabCommand } from '../../src/types/message';
+import { isExtensionContextValid } from '../../src/utils/runtimeSafe';
 import './ui.css';
 
 export default defineContentScript({
@@ -28,9 +28,33 @@ export default defineContentScript({
         onUndo: () => window.location.reload(),
       });
     });
-    const hoverController = new HoverTranslateController(getLatestConfig);
+    let pageActive = false;
+    let pageTranslating = false;
+    let ytActive = false;
+    let lastIconKey = '';
+
+    const syncTabIcon = () => {
+      if (!isExtensionContextValid()) return;
+      const active = pageActive || ytActive;
+      const translating = pageTranslating;
+      const key = `${active}:${translating}`;
+      if (key === lastIconKey) return;
+      lastIconKey = key;
+      void chrome.runtime
+        .sendMessage({
+          type: 'UPDATE_TAB_ICON',
+          payload: { active, translating },
+        } satisfies BackgroundRequest)
+        .catch(() => {});
+    };
+
     const isYouTube = window.location.hostname.endsWith('youtube.com');
-    const ytController = isYouTube ? new YouTubeSubtitlesController(getLatestConfig) : null;
+    const ytController = isYouTube
+      ? new YouTubeSubtitlesController(getLatestConfig, (ytStatus) => {
+          ytActive = ytStatus.active;
+          syncTabIcon();
+        })
+      : null;
 
     const inputController = new InputTranslateController(getLatestConfig, (req) => {
       toastSetter?.(req);
@@ -107,11 +131,17 @@ export default defineContentScript({
       },
     });
 
+    const unsubPageStatus = pageController.subscribeStatus((status) => {
+      pageActive = status.state !== 'idle';
+      pageTranslating = status.state === 'translating';
+      syncTabIcon();
+    });
+
     ui.mount();
     pageController.init();
-    hoverController.start();
     inputController.start();
     ytController?.start();
+    syncTabIcon();
 
     const colorSchemeMq = window.matchMedia?.('(prefers-color-scheme: dark)');
     const onColorSchemeChange = () => applyDisplaySettingsVars(currentConfig.display);
@@ -149,6 +179,19 @@ export default defineContentScript({
         void updateConfig((d) => ({
           ...d,
           display: { ...d.display, mode: msg.payload.mode },
+        })).catch(() => {});
+        sendResponse(pageController.getStatus());
+        return false;
+      }
+      if (msg.type === 'PAGE_SET_SCOPE') {
+        currentConfig = {
+          ...currentConfig,
+          display: { ...currentConfig.display, scope: msg.payload.scope },
+        };
+        pageController.setScope(msg.payload.scope);
+        void updateConfig((d) => ({
+          ...d,
+          display: { ...d.display, scope: msg.payload.scope },
         })).catch(() => {});
         sendResponse(pageController.getStatus());
         return false;
@@ -194,7 +237,8 @@ export default defineContentScript({
         return true;
       }
       if (msg.type === 'CONTEXT_TRANSLATE_SELECTION') {
-        externalSelectionRef.current?.(msg.payload.text);
+        const liveSelection = window.getSelection()?.toString().trim();
+        externalSelectionRef.current?.(liveSelection || msg.payload.text);
         sendResponse({ ok: true });
         return false;
       }
@@ -203,6 +247,7 @@ export default defineContentScript({
     chrome.runtime.onMessage.addListener(onRuntimeMessage);
 
     ctx.onInvalidated(() => {
+      unsubPageStatus();
       colorSchemeMq?.removeEventListener?.('change', onColorSchemeChange);
       window.removeEventListener('popstate', onPopState);
       history.pushState = origPushState;
@@ -211,7 +256,6 @@ export default defineContentScript({
         chrome.runtime.onMessage.removeListener(onRuntimeMessage);
       }
       pageController.dispose();
-      hoverController.dispose();
       inputController.dispose();
       ytController?.dispose();
     });

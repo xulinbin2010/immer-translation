@@ -240,7 +240,7 @@ describe('Translation engine adapters', () => {
     ]);
   });
 
-  it('MicrosoftFreeEngine fetches JWT auth token and translates batch array', async () => {
+  it('MicrosoftFreeEngine calls direct edge translatetext endpoint and preserves placeholders', async () => {
     const preset: EnginePreset = {
       id: 'ms',
       name: 'Microsoft Free',
@@ -255,25 +255,63 @@ describe('Translation engine adapters', () => {
       maxBatchItems: 6,
     };
 
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('jwt-token-123', { status: 200 }))
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify([
-            { translations: [{ text: '你好 __ITTOK_0__' }] },
-            { translations: [{ text: '世界' }] },
-          ]),
-          { status: 200 }
-        )
-      );
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify([
+          { translations: [{ text: '你好 __ITTOK_0__' }] },
+          { translations: [{ text: '世界' }] },
+        ]),
+        { status: 200 }
+      )
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     const engine = new MicrosoftFreeEngine(preset);
     const results = await engine.translateBatch(baseReq);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      'https://edge.microsoft.com/translate/translatetext?from=&to=zh-Hans&isEnterpriseClient=false'
+    );
+    expect((fetchMock.mock.calls[0][1] as RequestInit).body).toBe(
+      JSON.stringify(['Hello __ITTOK_0__', 'World'])
+    );
     expect(results).toEqual([
       { id: 1, text: '你好 {{0}}' },
       { id: 2, text: '世界' },
     ]);
+  });
+
+  it('MicrosoftFreeEngine.translateInput preserves multi-line paragraph breaks', async () => {
+    const preset: EnginePreset = {
+      id: 'ms',
+      name: 'Microsoft Free',
+      type: 'microsoft-free',
+      apiKey: '',
+      baseUrl: 'https://edge.microsoft.com',
+      model: 'edge-free',
+      temperature: 0,
+      maxTokens: 1024,
+      maxConcurrency: 2,
+      maxBatchChars: 1200,
+      maxBatchItems: 6,
+    };
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify([
+          { translations: [{ text: '第一段。' }] },
+          { translations: [{ text: '第二段。' }] },
+        ]),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const engine = new MicrosoftFreeEngine(preset);
+    const out = await engine.translateInput({
+      text: 'First paragraph.\n\nSecond paragraph.',
+      targetLang: 'zh-CN',
+    });
+    expect(out).toBe('第一段。\n\n第二段。');
   });
 });

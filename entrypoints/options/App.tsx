@@ -35,9 +35,9 @@ import {
   type DisplayStyle,
   type EnginePreset,
   type EngineType,
-  type ModifierKey,
   type SiteRule,
   type TranslationFontFamily,
+  type TranslationScope,
 } from '../../src/types/config';
 import { resolveTranslationAppearance } from '../../src/utils/colorUtils';
 import type {
@@ -311,8 +311,7 @@ export const App: React.FC = () => {
               {fullWidth ? '全宽铺满' : '标准居中'}
             </button>
           </div>
-          <div>快捷键：Alt+A 翻译整页</div>
-          <div>Alt+Shift+A 仅译文切换</div>
+          <div>输入框连按 3 次空格原地翻译</div>
           {saveNotice && (
             <div className="text-emerald-600 font-medium pt-1">✓ {saveNotice}</div>
           )}
@@ -818,6 +817,46 @@ export const App: React.FC = () => {
               </div>
 
               <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-6">
+                {/* Translation Scope */}
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 mb-2">默认网页翻译范围</div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(
+                      [
+                        {
+                          id: 'smart',
+                          name: '智能正文（推荐）',
+                          desc: '聚焦文章正文与正文区卡片，自动跳过侧边菜单防止布局错位',
+                        },
+                        {
+                          id: 'full',
+                          name: '全页（含菜单 / 侧栏 / 卡片）',
+                          desc: '连同导航菜单、侧边栏、按钮与独立卡片一并翻译（适合仪表盘与控制台）',
+                        },
+                      ] as Array<{ id: TranslationScope; name: string; desc: string }>
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          void persist({
+                            ...config,
+                            display: { ...config.display, scope: item.id },
+                          })
+                        }
+                        className={`text-left p-3 rounded-xl border transition ${
+                          config.display.scope === item.id
+                            ? 'border-blue-500 bg-blue-50/70'
+                            : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="text-sm font-semibold text-slate-900">{item.name}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{item.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Style Cards */}
                 <div>
                   <div className="text-xs font-semibold text-slate-500 mb-2">排版样式</div>
@@ -1054,7 +1093,7 @@ export const App: React.FC = () => {
           <div className="space-y-6">
             <div>
               <h2 className="text-xl font-bold text-slate-900">交互方式与 YouTube 字幕</h2>
-              <p className="text-sm text-slate-500 mt-1">按个人习惯开关各项触发器与视频字幕设置。</p>
+              <p className="text-sm text-slate-500 mt-1">日常主要通过扩展栏图标点击控制；这里可开关划词、输入框三连空格与 YouTube 字幕。</p>
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
@@ -1094,54 +1133,6 @@ export const App: React.FC = () => {
                           ...config.interactions,
                           selectionPopup: {
                             ...config.interactions.selectionPopup,
-                            enabled: e.target.checked,
-                          },
-                        },
-                      })
-                    }
-                    className="h-4 w-4"
-                  />
-                </div>
-              </div>
-
-              {/* Hover Translate */}
-              <div className="p-5 flex items-center justify-between gap-4">
-                <div>
-                  <div className="font-semibold text-sm text-slate-900">悬停单段即时翻译</div>
-                  <div className="text-xs text-slate-500 mt-0.5">按住修饰键并将鼠标移到段落上即时展开/收起单段双语</div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <select
-                    value={config.interactions.hoverTranslate.modifierKey}
-                    onChange={(e) =>
-                      void persist({
-                        ...config,
-                        interactions: {
-                          ...config.interactions,
-                          hoverTranslate: {
-                            ...config.interactions.hoverTranslate,
-                            modifierKey: e.target.value as ModifierKey,
-                          },
-                        },
-                      })
-                    }
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
-                  >
-                    <option value="Alt">Alt / Option</option>
-                    <option value="Shift">Shift</option>
-                    <option value="Control">Ctrl</option>
-                    <option value="Meta">Cmd / Win</option>
-                  </select>
-                  <input
-                    type="checkbox"
-                    checked={config.interactions.hoverTranslate.enabled}
-                    onChange={(e) =>
-                      void persist({
-                        ...config,
-                        interactions: {
-                          ...config.interactions,
-                          hoverTranslate: {
-                            ...config.interactions.hoverTranslate,
                             enabled: e.target.checked,
                           },
                         },

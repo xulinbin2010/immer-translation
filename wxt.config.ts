@@ -7,8 +7,8 @@ export default defineConfig({
   manifest: {
     name: 'ImmerTranslate',
     description: 'Personal bilingual webpage, YouTube subtitle, selection & input AI translator',
-    version: '1.0.1',
-    permissions: ['storage', 'activeTab', 'contextMenus'],
+    version: '1.0.2',
+    permissions: ['storage', 'activeTab', 'contextMenus', 'scripting'],
     host_permissions: ['<all_urls>'],
     icons: {
       16: 'icon/16.png',
@@ -16,18 +16,13 @@ export default defineConfig({
       48: 'icon/48.png',
       128: 'icon/128.png',
     },
-    commands: {
-      'toggle-page-translate': {
-        suggested_key: {
-          default: 'Alt+A',
-        },
-        description: 'Toggle bilingual translation on current page',
-      },
-      'toggle-display-mode': {
-        suggested_key: {
-          default: 'Alt+Shift+A',
-        },
-        description: 'Toggle bilingual / translated-only mode',
+    action: {
+      default_title: 'ImmerTranslate',
+      default_icon: {
+        16: 'icon/inactive-16.png',
+        32: 'icon/inactive-32.png',
+        48: 'icon/inactive-48.png',
+        128: 'icon/inactive-128.png',
       },
     },
   },

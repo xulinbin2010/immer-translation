@@ -43,7 +43,10 @@ export class YouTubeSubtitlesController {
   private navHandler: () => void;
   private dragCleanup: (() => void) | null = null;
 
-  constructor(private getConfig: () => AppConfig) {
+  constructor(
+    private getConfig: () => AppConfig,
+    private onStatusChange?: (status: YouTubeSubtitleStatus) => void
+  ) {
     this.messageHandler = (e) => this.handleWindowMessage(e);
     this.navHandler = () => this.handleNavigation();
   }
@@ -85,6 +88,7 @@ export class YouTubeSubtitlesController {
     }
     this.active = !this.active;
     this.updatePlayerState();
+    this.onStatusChange?.(this.getStatus());
     if (this.active) {
       await this.ensureSubtitlesLoaded();
       this.renderCurrentCue();
@@ -128,6 +132,7 @@ export class YouTubeSubtitlesController {
 
     const cfg = this.getConfig().interactions.youtubeSubtitles;
     this.active = Boolean(vid && cfg.enabled && cfg.autoEnable);
+    this.onStatusChange?.(this.getStatus());
 
     setTimeout(() => {
       this.ensurePlayerUi();

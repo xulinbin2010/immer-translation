@@ -87,7 +87,20 @@ export class GoogleFreeEngine implements ITranslationEngine {
   }
 
   async translateInput(req: SingleTranslateRequest): Promise<string> {
-    return this.translateText(req.text, req.targetLang, req.sourceLang ?? 'auto');
+    const sourceLang = req.sourceLang ?? 'auto';
+    if (!req.text.includes('\n')) {
+      return this.translateText(req.text, req.targetLang, sourceLang);
+    }
+    const lines = req.text.split(/\r?\n/);
+    const out: string[] = [];
+    for (const line of lines) {
+      if (!line.trim()) {
+        out.push('');
+      } else {
+        out.push(await this.translateText(line, req.targetLang, sourceLang));
+      }
+    }
+    return out.join('\n');
   }
 
   async testConnection(): Promise<{ latencyMs: number; sampleOutput: string }> {

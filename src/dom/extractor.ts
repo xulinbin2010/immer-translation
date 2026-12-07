@@ -1,4 +1,4 @@
-import type { SiteRule } from '../types/config';
+import type { SiteRule, TranslationScope } from '../types/config';
 import { shouldSkipTranslation } from '../utils/langDetect';
 import { serializeElement, type SerializedParagraph } from './inlineSerializer';
 import { matchSiteRule } from './siteRules';
@@ -9,20 +9,15 @@ export interface ExtractedBlock {
   inlineMode: boolean;
 }
 
-const GLOBAL_EXCLUDE_SELECTOR = [
+const HARD_EXCLUDE_SELECTOR = [
   'script',
   'style',
   'noscript',
-  'nav',
-  'header',
-  'footer',
-  'aside',
   'pre',
   'code',
   'textarea',
   'input',
   'select',
-  'button',
   'svg',
   'math',
   'mjx-container',
@@ -32,9 +27,13 @@ const GLOBAL_EXCLUDE_SELECTOR = [
   '[data-it-ignore]',
   '[data-it-wrapper]',
   '.it-trans-wrapper',
+  '[translate="no"]',
+  '.notranslate',
 ].join(',');
 
-const GENERIC_BLOCK_SELECTOR = [
+const SMART_ONLY_EXCLUDE_SELECTOR = ['nav', 'header', 'footer', 'aside', 'button'].join(',');
+
+const SEMANTIC_BLOCK_SELECTOR = [
   'p',
   'h1',
   'h2',
@@ -51,7 +50,18 @@ const GENERIC_BLOCK_SELECTOR = [
   'dd',
 ].join(',');
 
-const INLINE_DISPLAY_TAGS = new Set(['A', 'SPAN']);
+const FULL_EXTRA_SELECTOR = [
+  SEMANTIC_BLOCK_SELECTOR,
+  'label',
+  'summary',
+  'caption',
+  'button',
+  'a',
+  'div',
+  'span',
+].join(',');
+
+const INLINE_DISPLAY_TAGS = new Set(['A', 'SPAN', 'BUTTON', 'LABEL', 'SUMMARY']);
 
 function isElementVisible(el: HTMLElement): boolean {
   if (el.hidden) return false;
@@ -62,15 +72,33 @@ function isElementVisible(el: HTMLElement): boolean {
   return true;
 }
 
-function hasExcludedAncestor(el: HTMLElement, extraExcludeSelector?: string): boolean {
-  if (el.closest(GLOBAL_EXCLUDE_SELECTOR)) return true;
+function hasExcludedAncestor(
+  el: HTMLElement,
+  scope: TranslationScope,
+  extraExcludeSelector?: string
+): boolean {
+  if (el.closest(HARD_EXCLUDE_SELECTOR)) return true;
+  if (scope === 'smart' && el.closest(SMART_ONLY_EXCLUDE_SELECTOR)) return true;
   if (extraExcludeSelector && el.closest(extraExcludeSelector)) return true;
   return false;
 }
 
 function hasBlockChild(el: HTMLElement): boolean {
   for (const child of Array.from(el.children)) {
-    if (child.matches('p, div, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, pre, table')) {
+    if (
+      child.matches(
+        'p, div, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, pre, table, section, article, nav, aside, header, footer'
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasDirectMeaningfulText(el: HTMLElement): boolean {
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 0) {
       return true;
     }
   }
@@ -79,7 +107,6 @@ function hasBlockChild(el: HTMLElement): boolean {
 
 /**
  * Hacker News .commtext places the first paragraph directly as text nodes before <p> tags.
- * Wrap leading bare text/inline nodes into a span so each paragraph translates cleanly without duplicating <p> children.
  */
 function normalizeBareLeadingTextIfNeeded(el: HTMLElement): HTMLElement {
   if (!el.classList.contains('commtext')) return el;
@@ -111,10 +138,26 @@ function normalizeBareLeadingTextIfNeeded(el: HTMLElement): HTMLElement {
   return span;
 }
 
+function collectLeafCardDivs(container: ParentNode): HTMLElement[] {
+  const divs = container.querySelectorAll('div');
+  const picked: HTMLElement[] = [];
+  for (const node of Array.from(divs)) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (hasBlockChild(node)) continue;
+    if (!hasDirectMeaningfulText(node)) continue;
+    const text = (node.textContent ?? '').trim();
+    if (text.length >= 12) {
+      picked.push(node);
+    }
+  }
+  return picked;
+}
+
 export function extractTranslatableBlocks(
   root: ParentNode,
   targetLang: string,
-  customRules: SiteRule[]
+  customRules: SiteRule[],
+  scope: TranslationScope = 'smart'
 ): ExtractedBlock[] {
   const hostname = window.location.hostname;
   const matchedRule = matchSiteRule(hostname, customRules);
@@ -124,18 +167,31 @@ export function extractTranslatableBlocks(
 
   let candidates: HTMLElement[] = [];
 
-  if (matchedRule && matchedRule.includeSelectors.length > 0) {
+  if (scope === 'full') {
+    const bodyScope = root instanceof Document ? root.body : root;
+    if (!bodyScope) return [];
+    const found = bodyScope.querySelectorAll(FULL_EXTRA_SELECTOR);
+    candidates = Array.from(found).filter((n): n is HTMLElement => n instanceof HTMLElement);
+  } else if (matchedRule && matchedRule.includeSelectors.length > 0) {
     const selector = matchedRule.includeSelectors.join(',');
     const found = root.querySelectorAll(selector);
     candidates = Array.from(found).filter((n): n is HTMLElement => n instanceof HTMLElement);
+    const mainScope =
+      root instanceof Document
+        ? root.querySelector('main, article, [role="main"]')
+        : null;
+    if (mainScope) {
+      candidates.push(...collectLeafCardDivs(mainScope));
+    }
   } else {
-    const scope =
+    const mainScope =
       root instanceof Document
         ? root.querySelector('main, article, [role="main"]') ?? root.body
         : root;
-    if (!scope) return [];
-    const found = scope.querySelectorAll(GENERIC_BLOCK_SELECTOR);
+    if (!mainScope) return [];
+    const found = mainScope.querySelectorAll(SEMANTIC_BLOCK_SELECTOR);
     candidates = Array.from(found).filter((n): n is HTMLElement => n instanceof HTMLElement);
+    candidates.push(...collectLeafCardDivs(mainScope));
   }
 
   const results: ExtractedBlock[] = [];
@@ -143,27 +199,42 @@ export function extractTranslatableBlocks(
 
   for (let rawEl of candidates) {
     if (rawEl.getAttribute('data-it-state')) continue;
-    if (hasExcludedAncestor(rawEl, extraExclude)) continue;
+    if (hasExcludedAncestor(rawEl, scope, extraExclude)) continue;
     if (!isElementVisible(rawEl)) continue;
 
     rawEl = normalizeBareLeadingTextIfNeeded(rawEl);
     if (rawEl.getAttribute('data-it-state')) continue;
+
+    const tagUpper = rawEl.tagName.toUpperCase();
+
+    // In full-page mode, only translate div/span/a/button if they directly own text and don't wrap block children
+    if (scope === 'full' && (tagUpper === 'DIV' || tagUpper === 'SPAN' || tagUpper === 'A' || tagUpper === 'BUTTON')) {
+      if (hasBlockChild(rawEl)) continue;
+      if (!hasDirectMeaningfulText(rawEl)) continue;
+      // Avoid picking a small <span> inside an <p>/<li>/<a>/<div> that will also be picked or already picked
+      if (tagUpper === 'SPAN' && rawEl.closest('p, h1, h2, h3, h4, h5, h6, li, a, button, td, th')) {
+        continue;
+      }
+      if (tagUpper === 'A' && rawEl.closest('p, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th')) {
+        continue;
+      }
+    }
 
     // Skip containers that wrap nested translatable blocks (e.g. an <li> containing <p> tags)
     if (
       !rawEl.matches('[data-testid="tweetText"]') &&
       !rawEl.hasAttribute('data-it-hn-lead') &&
       hasBlockChild(rawEl) &&
-      rawEl.querySelector(GENERIC_BLOCK_SELECTOR)
+      rawEl.querySelector(SEMANTIC_BLOCK_SELECTOR)
     ) {
       continue;
     }
 
-    // Prevent picking an element whose ancestor is already picked
+    // Prevent picking an element whose ancestor is already picked or already translated
     let ancestorPicked = false;
     let parent = rawEl.parentElement;
     while (parent) {
-      if (chosenSet.has(parent)) {
+      if (chosenSet.has(parent) || parent.hasAttribute('data-it-state')) {
         ancestorPicked = true;
         break;
       }
@@ -175,7 +246,8 @@ export function extractTranslatableBlocks(
     if (shouldSkipTranslation(serialized.text, targetLang)) continue;
 
     chosenSet.add(rawEl);
-    const inlineMode = INLINE_DISPLAY_TAGS.has(rawEl.tagName.toUpperCase());
+    const inCompactNav = Boolean(rawEl.closest('nav, header, footer, aside')) && serialized.text.length <= 42;
+    const inlineMode = INLINE_DISPLAY_TAGS.has(tagUpper) || inCompactNav;
     results.push({
       element: rawEl,
       serialized,
@@ -184,25 +256,4 @@ export function extractTranslatableBlocks(
   }
 
   return results;
-}
-
-export function findNearestTranslatableBlock(
-  target: Element | null,
-  customRules: SiteRule[]
-): HTMLElement | null {
-  if (!target) return null;
-  const hostname = window.location.hostname;
-  const matchedRule = matchSiteRule(hostname, customRules);
-  const extraExclude = matchedRule?.excludeSelectors?.length
-    ? matchedRule.excludeSelectors.join(',')
-    : undefined;
-
-  const selector = matchedRule?.includeSelectors?.length
-    ? matchedRule.includeSelectors.join(',')
-    : GENERIC_BLOCK_SELECTOR;
-
-  const candidate = target.closest(selector);
-  if (!(candidate instanceof HTMLElement)) return null;
-  if (hasExcludedAncestor(candidate, extraExclude)) return null;
-  return candidate;
 }

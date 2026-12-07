@@ -33,65 +33,44 @@ function restorePlaceholders(text: string, tokens: string[]): string {
   });
 }
 
-let cachedAuthToken: { token: string; expiresAt: number } | null = null;
-
 export function clearMicrosoftAuthCacheForTest(): void {
-  cachedAuthToken = null;
+  // No-op: Edge direct translatetext endpoint requires no JWT auth step
 }
 
 export class MicrosoftFreeEngine implements ITranslationEngine {
   constructor(public readonly preset: EnginePreset) {}
 
-  private async getAuthToken(): Promise<string> {
-    if (cachedAuthToken && Date.now() < cachedAuthToken.expiresAt) {
-      return cachedAuthToken.token;
+  private resolveBaseUrl(): string {
+    const raw = (this.preset.baseUrl || '').trim();
+    // Automatically migrate users whose saved preset still points at retired cognitive/auth host
+    if (!raw || raw.includes('cognitive.microsofttranslator.com')) {
+      return 'https://edge.microsoft.com';
     }
-    const token = await withRetry(async () => {
-      const res = await fetch('https://edge.microsoft.com/translate/auth');
-      if (!res.ok) {
-        throw await parseErrorResponse(res);
-      }
-      return (await res.text()).trim();
-    });
-    // Microsoft Edge JWT typically lasts ~10 mins; refresh at 7 mins
-    cachedAuthToken = {
-      token,
-      expiresAt: Date.now() + 7 * 60 * 1000,
-    };
-    return token;
+    return normalizeBaseUrl(raw, 'https://edge.microsoft.com');
   }
 
   private async translateMany(texts: string[], targetLang: string): Promise<string[]> {
     if (texts.length === 0) return [];
-    const token = await this.getAuthToken();
-    const base = normalizeBaseUrl(
-      this.preset.baseUrl,
-      'https://api-edge.cognitive.microsofttranslator.com'
-    );
+    const base = this.resolveBaseUrl();
     const protectedItems = texts.map(protectPlaceholders);
 
-    const url = `${base}/translate?from=&to=${encodeURIComponent(
+    const url = `${base}/translate/translatetext?from=&to=${encodeURIComponent(
       mapMicrosoftLang(targetLang)
-    )}&api-version=3.0&includeSentenceLength=true`;
+    )}&isEnterpriseClient=false`;
 
     const data = await withRetry(async () => {
       const res = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(protectedItems.map((item) => ({ Text: item.masked }))),
+        body: JSON.stringify(protectedItems.map((item) => item.masked)),
       });
-      if (res.status === 401) {
-        cachedAuthToken = null;
-      }
       if (!res.ok) {
         throw await parseErrorResponse(res);
       }
-      return res.json() as Promise<
-        Array<{ translations?: Array<{ text?: string }> }>
-      >;
+      const rawBody = await res.text();
+      return JSON.parse(rawBody) as Array<{ translations?: Array<{ text?: string }> }>;
     });
 
     return protectedItems.map((item, idx) => {
@@ -122,8 +101,26 @@ export class MicrosoftFreeEngine implements ITranslationEngine {
   }
 
   async translateInput(req: SingleTranslateRequest): Promise<string> {
-    const [translation] = await this.translateMany([req.text], req.targetLang);
-    return translation ?? '';
+    if (!req.text.includes('\n')) {
+      const [translation] = await this.translateMany([req.text], req.targetLang);
+      return translation ?? '';
+    }
+    const lines = req.text.split(/\r?\n/);
+    const nonEmptyIndices: number[] = [];
+    const nonEmptyLines: string[] = [];
+    lines.forEach((line, idx) => {
+      if (line.trim()) {
+        nonEmptyIndices.push(idx);
+        nonEmptyLines.push(line);
+      }
+    });
+    if (nonEmptyLines.length === 0) return '';
+    const translated = await this.translateMany(nonEmptyLines, req.targetLang);
+    const out = [...lines];
+    nonEmptyIndices.forEach((lineIdx, i) => {
+      out[lineIdx] = translated[i] ?? out[lineIdx];
+    });
+    return out.join('\n');
   }
 
   async testConnection(): Promise<{ latencyMs: number; sampleOutput: string }> {
