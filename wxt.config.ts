@@ -7,7 +7,7 @@ export default defineConfig({
   manifest: {
     name: 'ImmerTranslate',
     description: 'Personal bilingual webpage, YouTube subtitle, selection & input AI translator',
-    version: '1.0.2',
+    version: '1.0.3',
     permissions: ['storage', 'activeTab', 'contextMenus', 'scripting'],
     host_permissions: ['<all_urls>'],
     icons: {

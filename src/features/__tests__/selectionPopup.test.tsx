@@ -178,7 +178,11 @@ describe('SelectionPopupApp', () => {
       await new Promise((r) => setTimeout(r, 40));
     });
 
-    expect(container.querySelector('[data-testid="it-selection-card"]')).not.toBeNull();
+    const card = container.querySelector('[data-testid="it-selection-card"]') as HTMLElement;
+    expect(card).not.toBeNull();
+    // Centered horizontally: (1280 - 460) / 2 = 410; vertically slightly above center: 800 * 0.16 = 128
+    expect(parseFloat(card.style.left)).toBe(410);
+    expect(parseFloat(card.style.top)).toBe(128);
     p.remove();
   });
 });

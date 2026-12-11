@@ -27,7 +27,7 @@
 
 ## 快速安装（普通用户）
 
-1. 前往 [GitHub Releases](https://github.com/xulinbin2010/immer-translation/releases) 下载最新版本的 `.zip` 安装包（如 `immer-translation-1.0.2-chrome.zip`）。
+1. 前往 [GitHub Releases](https://github.com/xulinbin2010/immer-translation/releases) 下载最新版本的 `.zip` 安装包（如 `immer-translation-1.0.3-chrome.zip`）。
 2. 将下载的 `.zip` 文件解压到本地文件夹。
 3. 打开 Chrome 浏览器，在地址栏输入 `chrome://extensions/`。
 4. 打开右上角 **「开发者模式」**。

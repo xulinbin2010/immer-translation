@@ -65,6 +65,13 @@ function clampCardPosition(x: number, y: number, cardWidth: number): CardPositio
   };
 }
 
+function getCenteredCardPosition(cardWidth: number): CardPosition {
+  const effectiveWidth = Math.min(cardWidth, window.innerWidth * 0.92);
+  const centeredX = Math.round((window.innerWidth - effectiveWidth) / 2);
+  const topY = Math.max(48, Math.min(160, Math.round(window.innerHeight * 0.16)));
+  return clampCardPosition(centeredX, topY, cardWidth);
+}
+
 function renderFormattedParagraphs(text: string): React.ReactNode {
   const normalized = text.replace(/\r\n/g, '\n').trim();
   if (!normalized) return null;
@@ -134,14 +141,13 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
       if (!trimmed) return;
       const sideBySide = shouldDefaultSideBySide(trimmed);
       const cardWidth = sideBySide ? 700 : 460;
-      const centeredX = Math.round((window.innerWidth - Math.min(cardWidth, window.innerWidth * 0.92)) / 2);
       setLayoutMode(sideBySide ? 'side' : 'stack');
       setTransResult('');
       setTransError('');
       setExplainResult(null);
       setExplainError('');
       setActiveTab('translate');
-      setPos(clampCardPosition(centeredX, 110, cardWidth));
+      setPos(getCenteredCardPosition(cardWidth));
       setSelState({
         text: trimmed,
         contextSentence: trimmed,
@@ -177,18 +183,9 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
             : [];
         const anchorRect = rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
         const sideBySide = shouldDefaultSideBySide(text);
-        const estimatedWidth = config.interactions.selectionPopup.showMiniIcon
-          ? 36
-          : sideBySide
-            ? 700
-            : 460;
-        const rawX = config.interactions.selectionPopup.showMiniIcon
-          ? anchorRect.right + 6
-          : anchorRect.right - Math.min(estimatedWidth, window.innerWidth * 0.92);
-        const rawY = config.interactions.selectionPopup.showMiniIcon
-          ? anchorRect.bottom + 6
-          : anchorRect.bottom + 8;
-        const nextPos = clampCardPosition(rawX, rawY, estimatedWidth);
+        const nextPos = config.interactions.selectionPopup.showMiniIcon
+          ? clampCardPosition(anchorRect.right + 6, anchorRect.bottom + 6, 36)
+          : getCenteredCardPosition(sideBySide ? 700 : 460);
         const contextSentence = extractContextSentence(selection);
 
         setLayoutMode(sideBySide ? 'side' : 'stack');
@@ -323,7 +320,7 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
             const sideBySide = shouldDefaultSideBySide(selState.text);
             const targetWidth = sideBySide ? 700 : 460;
             setLayoutMode(sideBySide ? 'side' : 'stack');
-            setPos(clampCardPosition(pos.x, pos.y, targetWidth));
+            setPos(getCenteredCardPosition(targetWidth));
             setSelState({ ...selState, mode: 'card' });
           }}
           title="翻译选中文本"
