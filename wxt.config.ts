@@ -1,4 +1,5 @@
 import { defineConfig } from 'wxt';
+import pkg from './package.json';
 
 export default defineConfig({
   outDir: 'dist',
@@ -7,7 +8,7 @@ export default defineConfig({
   manifest: {
     name: 'ImmerTranslate',
     description: 'Personal bilingual webpage, YouTube subtitle, selection & input AI translator',
-    version: '1.0.3',
+    version: pkg.version,
     permissions: ['storage', 'activeTab', 'contextMenus', 'scripting'],
     host_permissions: ['<all_urls>'],
     icons: {
