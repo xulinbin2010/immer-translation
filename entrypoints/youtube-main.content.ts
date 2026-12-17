@@ -87,36 +87,54 @@ export default defineContentScript({
       return origSend.call(this, body);
     };
 
-    const getCaptionTracks = (): YtCaptionTrack[] => {
+    interface YtPlayerResponse {
+      captions?: {
+        playerCaptionsTracklistRenderer?: { captionTracks?: YtCaptionTrack[] };
+      };
+      videoDetails?: {
+        isLive?: boolean;
+      };
+      microformat?: {
+        playerMicroformatRenderer?: {
+          liveBroadcastDetails?: {
+            isLiveNow?: boolean;
+          };
+        };
+      };
+    }
+
+    const getPlayerInfo = (): { tracks: YtCaptionTrack[]; isLive: boolean } => {
       try {
         const player = document.getElementById('movie_player') as
-          | (HTMLElement & { getPlayerResponse?: () => Record<string, unknown> })
+          | (HTMLElement & { getPlayerResponse?: () => YtPlayerResponse })
           | null;
-        const playerResp = player?.getPlayerResponse?.() as
-          | {
-              captions?: {
-                playerCaptionsTracklistRenderer?: { captionTracks?: YtCaptionTrack[] };
-              };
-            }
-          | undefined;
-        const fromPlayer =
-          playerResp?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
-        if (Array.isArray(fromPlayer) && fromPlayer.length > 0) return fromPlayer;
-
+        const playerResp = player?.getPlayerResponse?.();
         const initResp = (
           window as unknown as {
-            ytInitialPlayerResponse?: {
-              captions?: {
-                playerCaptionsTracklistRenderer?: { captionTracks?: YtCaptionTrack[] };
-              };
-            };
+            ytInitialPlayerResponse?: YtPlayerResponse;
           }
         ).ytInitialPlayerResponse;
+
+        const resp = playerResp ?? initResp;
+        const fromPlayer =
+          playerResp?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
         const fromInit =
           initResp?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
-        return Array.isArray(fromInit) ? fromInit : [];
+        const tracks =
+          Array.isArray(fromPlayer) && fromPlayer.length > 0
+            ? fromPlayer
+            : Array.isArray(fromInit)
+              ? fromInit
+              : [];
+
+        const isLive = Boolean(
+          resp?.videoDetails?.isLive ||
+            resp?.microformat?.playerMicroformatRenderer?.liveBroadcastDetails?.isLiveNow
+        );
+
+        return { tracks, isLive };
       } catch {
-        return [];
+        return { tracks: [], isLive: false };
       }
     };
 
@@ -125,8 +143,8 @@ export default defineContentScript({
       const { type, payload } = event.data as { type: string; payload?: { url?: string } };
 
       if (type === 'REQUEST_TRACKS') {
-        const tracks = getCaptionTracks();
-        postToIsolated('TRACKS_RESPONSE', { tracks });
+        const { tracks, isLive } = getPlayerInfo();
+        postToIsolated('TRACKS_RESPONSE', { tracks, isLive });
       } else if (type === 'FETCH_TRACK' && payload?.url) {
         const targetUrl = payload.url.includes('fmt=')
           ? payload.url

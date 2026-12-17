@@ -29,6 +29,45 @@ function cleanCueText(raw: string): string {
     .trim();
 }
 
+export function normalizeLiveCaptionText(raw: string): string {
+  const cleaned = cleanCueText(raw);
+  if (!cleaned || NOISE_ONLY_RE.test(cleaned)) return '';
+  return cleaned;
+}
+
+function parseTimestampToMs(raw: string): number {
+  const trimmed = raw.trim();
+  if (!trimmed) return Number.NaN;
+
+  // e.g. "12.34s" or "1200ms"
+  if (trimmed.endsWith('ms')) {
+    return Number(trimmed.slice(0, -2));
+  }
+  if (trimmed.endsWith('s')) {
+    return Math.round(Number(trimmed.slice(0, -1)) * 1000);
+  }
+
+  // HH:MM:SS.mmm or MM:SS.mmm (WebVTT / TTML)
+  const parts = trimmed.replace(',', '.').split(':');
+  if (parts.length === 3) {
+    const hours = Number(parts[0]);
+    const mins = Number(parts[1]);
+    const secs = Number(parts[2]);
+    if (Number.isFinite(hours) && Number.isFinite(mins) && Number.isFinite(secs)) {
+      return Math.round((hours * 3600 + mins * 60 + secs) * 1000);
+    }
+  } else if (parts.length === 2) {
+    const mins = Number(parts[0]);
+    const secs = Number(parts[1]);
+    if (Number.isFinite(mins) && Number.isFinite(secs)) {
+      return Math.round((mins * 60 + secs) * 1000);
+    }
+  }
+
+  const numeric = Number(trimmed);
+  return Number.isFinite(numeric) ? numeric : Number.NaN;
+}
+
 export function parseTimedTextPayload(rawBody: string): RawSubtitleCue[] {
   const trimmed = rawBody.trim();
   if (!trimmed) return [];
@@ -39,7 +78,41 @@ export function parseTimedTextPayload(rawBody: string): RawSubtitleCue[] {
   if (trimmed.startsWith('<')) {
     return parseXmlTimedText(trimmed);
   }
+  if (/^WEBVTT\b/i.test(trimmed)) {
+    return parseWebVtt(trimmed);
+  }
   return [];
+}
+
+function parseWebVtt(rawBody: string): RawSubtitleCue[] {
+  const cues: RawSubtitleCue[] = [];
+  const blocks = rawBody.replace(/\r\n/g, '\n').split(/\n{2,}/);
+  for (const block of blocks) {
+    const lines = block
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) continue;
+
+    const timeLineIdx = lines.findIndex((l) => l.includes('-->'));
+    if (timeLineIdx === -1) continue;
+
+    const [startRaw, endAndSettings] = lines[timeLineIdx].split('-->');
+    const endRaw = (endAndSettings ?? '').trim().split(/\s+/)[0] ?? '';
+    const startMs = parseTimestampToMs(startRaw);
+    const endMs = parseTimestampToMs(endRaw);
+    if (!Number.isFinite(startMs)) continue;
+
+    const text = cleanCueText(lines.slice(timeLineIdx + 1).join(' '));
+    if (!text || NOISE_ONLY_RE.test(text)) continue;
+
+    cues.push({
+      startMs,
+      endMs: Number.isFinite(endMs) && endMs > startMs ? endMs : startMs + 2500,
+      text,
+    });
+  }
+  return cues;
 }
 
 function parseJson3(rawBody: string): RawSubtitleCue[] {
@@ -98,21 +171,48 @@ function parseXmlTimedText(rawBody: string): RawSubtitleCue[] {
   }
   if (cues.length > 0) return cues;
 
-  // Format 2: <timedtext format="3"><body><p t="1200" d="3400"><s>...</s></p></body></timedtext>
+  // Format 2 & 3:
+  // - <timedtext format="3"><body><p t="1200" d="3400"><s>...</s></p></body></timedtext>
+  // - TTML: <tt><body><div><p begin="00:00:01.200" end="00:00:03.400">...</p></div></body></tt>
   const pTagRe = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
   while ((match = pTagRe.exec(rawBody)) !== null) {
     const attrs = match[1];
     const tMatch = attrs.match(/\bt="([^"]+)"/i);
     const dMatch = attrs.match(/\bd="([^"]+)"/i);
-    if (!tMatch) continue;
-    const startMs = Number(tMatch[1]);
-    const durMs = dMatch ? Number(dMatch[1]) : 2500;
+    const beginMatch = attrs.match(/\bbegin="([^"]+)"/i);
+    const endMatch = attrs.match(/\bend="([^"]+)"/i);
+    const durMatch = attrs.match(/\bdur="([^"]+)"/i);
+
+    let startMs = Number.NaN;
+    let endMs = Number.NaN;
+
+    if (tMatch) {
+      startMs = Number(tMatch[1]);
+      const durMs = dMatch ? Number(dMatch[1]) : 2500;
+      endMs = startMs + (Number.isFinite(durMs) && durMs > 0 ? durMs : 2500);
+    } else if (beginMatch) {
+      startMs = parseTimestampToMs(beginMatch[1]);
+      if (endMatch) {
+        endMs = parseTimestampToMs(endMatch[1]);
+      } else if (durMatch) {
+        const durMs = parseTimestampToMs(durMatch[1]);
+        if (Number.isFinite(durMs) && durMs > 0) {
+          endMs = startMs + durMs;
+        }
+      }
+      if (!Number.isFinite(endMs) || endMs <= startMs) {
+        endMs = startMs + 2500;
+      }
+    } else {
+      continue;
+    }
+
     if (!Number.isFinite(startMs)) continue;
     const text = cleanCueText(match[2]);
     if (!text || NOISE_ONLY_RE.test(text)) continue;
     cues.push({
       startMs,
-      endMs: startMs + (Number.isFinite(durMs) && durMs > 0 ? durMs : 2500),
+      endMs,
       text,
     });
   }
