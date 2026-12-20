@@ -261,10 +261,10 @@ export const App: React.FC = () => {
     config.prompts.find((p) => p.id === config.activePromptId) ?? config.prompts[0];
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-800">
+    <div className="min-h-screen flex bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
       {/* Sidebar */}
       <aside
-        className="bg-white border-r border-slate-200 p-4 flex flex-col justify-between shrink-0 select-none"
+        className="bg-white border-r border-slate-200 dark:bg-slate-900 dark:border-slate-800 p-4 flex flex-col justify-between shrink-0 select-none"
         style={{ width: `${sidebarWidth}px` }}
       >
         <div>
@@ -273,8 +273,8 @@ export const App: React.FC = () => {
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="font-bold text-slate-900 truncate">ImmerTranslate</div>
-              <div className="text-xs text-slate-400 truncate">个人双语翻译工作台</div>
+              <div className="font-bold text-slate-900 dark:text-slate-100 truncate">ImmerTranslate</div>
+              <div className="text-xs text-slate-400 dark:text-slate-500 truncate">个人双语翻译工作台</div>
             </div>
           </div>
           <nav className="space-y-1">
@@ -285,8 +285,8 @@ export const App: React.FC = () => {
                 onClick={() => setSection(item.id)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
                   section === item.id
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                 }`}
               >
                 <span className="shrink-0">{item.icon}</span>
@@ -296,8 +296,8 @@ export const App: React.FC = () => {
           </nav>
         </div>
 
-        <div className="text-xs text-slate-400 space-y-2 pt-4 border-t border-slate-100">
-          <div className="flex items-center justify-between gap-2 text-slate-500">
+        <div className="text-xs text-slate-400 dark:text-slate-500 space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
             <span>内容区宽度</span>
             <button
               type="button"
@@ -306,14 +306,14 @@ export const App: React.FC = () => {
                 setFullWidth(next);
                 localStorage.setItem('it_options_full_width', next ? '1' : '0');
               }}
-              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {fullWidth ? '全宽铺满' : '标准居中'}
             </button>
           </div>
           <div>输入框连按 3 次空格原地翻译</div>
           {saveNotice && (
-            <div className="text-emerald-600 font-medium pt-1">✓ {saveNotice}</div>
+            <div className="text-emerald-600 dark:text-emerald-400 font-medium pt-1">✓ {saveNotice}</div>
           )}
         </div>
       </aside>
@@ -332,15 +332,15 @@ export const App: React.FC = () => {
         {section === 'engines' && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">翻译引擎预设</h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">翻译引擎预设</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 支持 OpenAI 兼容协议（DeepSeek / OpenRouter / 阿里云百炼 / Ollama）、Anthropic Claude、Google Gemini 及免费兜底引擎。API Key 仅保存在本机浏览器。
               </p>
             </div>
 
             {/* Quick Add Templates */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4">
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2.5">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2.5">
                 一键添加预设模板
               </div>
               <div className="flex flex-wrap gap-2">
@@ -349,7 +349,7 @@ export const App: React.FC = () => {
                     key={tpl.name}
                     type="button"
                     onClick={() => addPresetFromTemplate(idx)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 transition"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500/70 dark:hover:bg-blue-950/50 dark:hover:text-blue-300 transition"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     {tpl.name}
@@ -360,7 +360,7 @@ export const App: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Preset List */}
-              <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-3 space-y-1.5 h-fit min-w-0">
+              <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-1.5 h-fit min-w-0">
                 {config.presets.map((p) => (
                   <div
                     key={p.id}
@@ -370,13 +370,13 @@ export const App: React.FC = () => {
                     }}
                     className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-sm transition ${
                       selectedPreset.id === p.id
-                        ? 'bg-blue-50 text-blue-700 font-medium'
-                        : 'hover:bg-slate-50 text-slate-700'
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-medium'
+                        : 'hover:bg-slate-50 text-slate-700 dark:hover:bg-slate-800 dark:text-slate-300'
                     }`}
                   >
                     <div className="truncate pr-2">
                       <div className="truncate">{p.name}</div>
-                      <div className="text-[11px] text-slate-400 truncate">
+                      <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                         {p.type} · {p.model}
                       </div>
                     </div>
@@ -390,9 +390,9 @@ export const App: React.FC = () => {
               </div>
 
               {/* Preset Detail Editor */}
-              <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 space-y-4 min-w-0">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="font-semibold text-slate-900">{selectedPreset.name}</div>
+              <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 min-w-0">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="font-semibold text-slate-900 dark:text-slate-100">{selectedPreset.name}</div>
                   <div className="flex items-center gap-2">
                     {config.activePresetId !== selectedPreset.id && (
                       <button
@@ -400,7 +400,7 @@ export const App: React.FC = () => {
                         onClick={() =>
                           void persist({ ...config, activePresetId: selectedPreset.id })
                         }
-                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 dark:hover:bg-blue-500"
                       >
                         设为当前引擎
                       </button>
@@ -409,7 +409,7 @@ export const App: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => deletePreset(selectedPreset.id)}
-                        className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs text-red-600 hover:bg-red-50"
+                        className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -419,22 +419,22 @@ export const App: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">预设名称</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">预设名称</label>
                     <input
                       type="text"
                       value={selectedPreset.name}
                       onChange={(e) => updatePreset({ name: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">协议类型</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">协议类型</label>
                     <select
                       value={selectedPreset.type}
                       onChange={(e) =>
                         updatePreset({ type: e.target.value as EngineType })
                       }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm bg-white"
+                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
                       <option value="openai-compatible">OpenAI 兼容协议</option>
                       <option value="claude">Anthropic Claude</option>
@@ -449,19 +449,19 @@ export const App: React.FC = () => {
                   selectedPreset.type !== 'microsoft-free' && (
                     <>
                       <div>
-                        <label className="block text-xs text-slate-500 mb-1">API Key</label>
+                        <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">API Key</label>
                         <div className="relative">
                           <input
                             type={showKey ? 'text' : 'password'}
                             value={selectedPreset.apiKey}
                             placeholder="sk-... (本地 Ollama 可留空)"
                             onChange={(e) => updatePreset({ apiKey: e.target.value })}
-                            className="w-full rounded-lg border border-slate-200 px-3 py-1.5 pr-9 text-sm font-mono"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 pr-9 text-sm font-mono text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                           />
                           <button
                             type="button"
                             onClick={() => setShowKey(!showKey)}
-                            className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700"
+                            className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                           >
                             {showKey ? (
                               <EyeOff className="h-4 w-4" />
@@ -474,21 +474,21 @@ export const App: React.FC = () => {
 
                       <div className="grid grid-cols-2 gap-3 text-sm">
                         <div>
-                          <label className="block text-xs text-slate-500 mb-1">Base URL</label>
+                          <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Base URL</label>
                           <input
                             type="text"
                             value={selectedPreset.baseUrl}
                             onChange={(e) => updatePreset({ baseUrl: e.target.value })}
-                            className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-mono"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-mono text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-slate-500 mb-1">模型名称</label>
+                          <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">模型名称</label>
                           <input
                             type="text"
                             value={selectedPreset.model}
                             onChange={(e) => updatePreset({ model: e.target.value })}
-                            className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-mono"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-mono text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                           />
                         </div>
                       </div>
@@ -497,7 +497,7 @@ export const App: React.FC = () => {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">Temperature</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Temperature</label>
                     <input
                       type="number"
                       step="0.1"
@@ -507,11 +507,11 @@ export const App: React.FC = () => {
                       onChange={(e) =>
                         updatePreset({ temperature: Number(e.target.value) || 0 })
                       }
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">最大并发</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">最大并发</label>
                     <input
                       type="number"
                       min="1"
@@ -520,11 +520,11 @@ export const App: React.FC = () => {
                       onChange={(e) =>
                         updatePreset({ maxConcurrency: Number(e.target.value) || 3 })
                       }
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">每批段落数</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">每批段落数</label>
                     <input
                       type="number"
                       min="1"
@@ -533,11 +533,11 @@ export const App: React.FC = () => {
                       onChange={(e) =>
                         updatePreset({ maxBatchItems: Number(e.target.value) || 6 })
                       }
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">每批字符上限</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">每批字符上限</label>
                     <input
                       type="number"
                       min="200"
@@ -547,7 +547,7 @@ export const App: React.FC = () => {
                       onChange={(e) =>
                         updatePreset({ maxBatchChars: Number(e.target.value) || 1200 })
                       }
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -558,7 +558,7 @@ export const App: React.FC = () => {
                     type="button"
                     disabled={testing}
                     onClick={() => void handleTestEngine()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-50"
                   >
                     {testing ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -570,7 +570,9 @@ export const App: React.FC = () => {
                   {testResult && (
                     <div
                       className={`flex items-center gap-1.5 text-xs ${
-                        testResult.ok ? 'text-emerald-600' : 'text-red-600'
+                        testResult.ok
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-red-600 dark:text-red-400'
                       }`}
                     >
                       {testResult.ok ? (
@@ -591,22 +593,22 @@ export const App: React.FC = () => {
         {section === 'prompts' && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Prompt 模板与术语表</h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Prompt 模板与术语表</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 自定义 AI 翻译风格与专业术语强制映射（仅在批次文本命中术语时按需注入，节省 Token）。
               </p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-semibold text-slate-800">当前 Prompt 模板</label>
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-100">当前 Prompt 模板</label>
                 <div className="flex gap-2">
                   <select
                     value={config.activePromptId}
                     onChange={(e) =>
                       void persist({ ...config, activePromptId: e.target.value })
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm bg-white"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     {config.prompts.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -630,7 +632,7 @@ export const App: React.FC = () => {
                         activePromptId: id,
                       });
                     }}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     + 复制新建
                   </button>
@@ -638,7 +640,7 @@ export const App: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs text-slate-500 mb-1">System Prompt</label>
+                <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">System Prompt</label>
                 <textarea
                   rows={3}
                   value={activePrompt.systemPrompt}
@@ -648,12 +650,12 @@ export const App: React.FC = () => {
                     );
                     void persist({ ...config, prompts: updated });
                   }}
-                  className="w-full rounded-lg border border-slate-200 p-2.5 text-xs font-mono"
+                  className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs font-mono text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-slate-500 mb-1">
+                <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
                   User Prompt Template（可用变量: {'{{pageTitle}}'}, {'{{glossarySection}}'}, {'{{targetLang}}'}）
                 </label>
                 <textarea
@@ -667,15 +669,15 @@ export const App: React.FC = () => {
                     );
                     void persist({ ...config, prompts: updated });
                   }}
-                  className="w-full rounded-lg border border-slate-200 p-2.5 text-xs font-mono"
+                  className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs font-mono text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
             </div>
 
             {/* Glossary */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   专业术语表（{config.glossary.length} 条）
                 </h3>
                 <button
@@ -695,7 +697,7 @@ export const App: React.FC = () => {
                       ],
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 dark:hover:bg-blue-500"
                 >
                   <Plus className="h-3.5 w-3.5" /> 添加术语
                 </button>
@@ -724,9 +726,9 @@ export const App: React.FC = () => {
                         );
                         void persist({ ...config, glossary });
                       }}
-                      className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5"
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
-                    <span className="text-slate-400">→</span>
+                    <span className="text-slate-400 dark:text-slate-500">→</span>
                     <input
                       type="text"
                       placeholder="译文 (如: 水合)"
@@ -737,7 +739,7 @@ export const App: React.FC = () => {
                         );
                         void persist({ ...config, glossary });
                       }}
-                      className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5"
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
                     <button
                       type="button"
@@ -747,7 +749,7 @@ export const App: React.FC = () => {
                           glossary: config.glossary.filter((g) => g.id !== entry.id),
                         });
                       }}
-                      className="text-slate-400 hover:text-red-600 p-1"
+                      className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 p-1"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -755,8 +757,8 @@ export const App: React.FC = () => {
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <label className="block text-xs text-slate-500">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <label className="block text-xs text-slate-500 dark:text-slate-400">
                   批量导入（每行一条，格式：原文=译文）
                 </label>
                 <div className="flex gap-2">
@@ -765,12 +767,12 @@ export const App: React.FC = () => {
                     placeholder={'Serverless=无服务器\nRate Limiting=限流'}
                     value={bulkGlossaryText}
                     onChange={(e) => setBulkGlossaryText(e.target.value)}
-                    className="flex-1 rounded-lg border border-slate-200 p-2 text-xs font-mono"
+                    className="flex-1 rounded-lg border border-slate-200 bg-white p-2 text-xs font-mono text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                   <button
                     type="button"
                     onClick={handleBulkGlossaryImport}
-                    className="rounded-lg border border-slate-200 px-3 text-xs font-medium hover:bg-slate-50"
+                    className="rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     导入
                   </button>
@@ -810,16 +812,16 @@ export const App: React.FC = () => {
           return (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">外观与显示样式</h2>
-                <p className="text-sm text-slate-500 mt-1">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">外观与显示样式</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                   通过独立译文色彩与字体清晰区分原文和译文；支持浅色/深色网页自动高对比适配。
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-6">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-6">
                 {/* Translation Scope */}
                 <div>
-                  <div className="text-xs font-semibold text-slate-500 mb-2">默认网页翻译范围</div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">默认网页翻译范围</div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {(
                       [
@@ -846,12 +848,12 @@ export const App: React.FC = () => {
                         }
                         className={`text-left p-3 rounded-xl border transition ${
                           config.display.scope === item.id
-                            ? 'border-blue-500 bg-blue-50/70'
-                            : 'border-slate-200 hover:bg-slate-50'
+                            ? 'border-blue-500 bg-blue-50/70 dark:border-blue-500/80 dark:bg-blue-950/40'
+                            : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70'
                         }`}
                       >
-                        <div className="text-sm font-semibold text-slate-900">{item.name}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{item.desc}</div>
+                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.name}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -859,7 +861,7 @@ export const App: React.FC = () => {
 
                 {/* Style Cards */}
                 <div>
-                  <div className="text-xs font-semibold text-slate-500 mb-2">排版样式</div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">排版样式</div>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     {(
                       [
@@ -881,12 +883,12 @@ export const App: React.FC = () => {
                         }
                         className={`text-left p-3 rounded-xl border transition ${
                           config.display.style === item.id
-                            ? 'border-blue-500 bg-blue-50/70'
-                            : 'border-slate-200 hover:bg-slate-50'
+                            ? 'border-blue-500 bg-blue-50/70 dark:border-blue-500/80 dark:bg-blue-950/40'
+                            : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70'
                         }`}
                       >
-                        <div className="text-sm font-semibold text-slate-900">{item.name}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{item.desc}</div>
+                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.name}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -894,7 +896,7 @@ export const App: React.FC = () => {
 
                 {/* Color Presets */}
                 <div>
-                  <div className="text-xs font-semibold text-slate-500 mb-2">
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                     译文配色方案（浅色/深色网页自动适配）
                   </div>
                   <div className="grid grid-cols-3 md:grid-cols-6 gap-2.5">
@@ -916,18 +918,18 @@ export const App: React.FC = () => {
                           }
                           className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-xs transition ${
                             active
-                              ? 'border-blue-500 bg-blue-50/70 font-semibold text-slate-900'
-                              : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                              ? 'border-blue-500 bg-blue-50/70 font-semibold text-slate-900 dark:border-blue-500/80 dark:bg-blue-950/40 dark:text-slate-100'
+                              : 'border-slate-200 hover:bg-slate-50 text-slate-700 dark:border-slate-700 dark:hover:bg-slate-800/70 dark:text-slate-300'
                           }`}
                         >
                           <div className="flex items-center gap-1">
                             <span
-                              className="h-4 w-4 rounded-full border border-slate-200"
+                              className="h-4 w-4 rounded-full border border-slate-200 dark:border-slate-600"
                               style={{ backgroundColor: preset.light }}
                               title={`浅色网页: ${preset.light}`}
                             />
                             <span
-                              className="h-4 w-4 rounded-full border border-slate-700"
+                              className="h-4 w-4 rounded-full border border-slate-700 dark:border-slate-500"
                               style={{ backgroundColor: preset.dark }}
                               title={`深色网页: ${preset.dark}`}
                             />
@@ -947,12 +949,12 @@ export const App: React.FC = () => {
                       }
                       className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-xs transition ${
                         config.display.colorPreset === 'custom'
-                          ? 'border-blue-500 bg-blue-50/70 font-semibold text-slate-900'
-                          : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                          ? 'border-blue-500 bg-blue-50/70 font-semibold text-slate-900 dark:border-blue-500/80 dark:bg-blue-950/40 dark:text-slate-100'
+                          : 'border-slate-200 hover:bg-slate-50 text-slate-700 dark:border-slate-700 dark:hover:bg-slate-800/70 dark:text-slate-300'
                       }`}
                     >
                       <span
-                        className="h-4 w-8 rounded-full border border-slate-300"
+                        className="h-4 w-8 rounded-full border border-slate-300 dark:border-slate-600"
                         style={{
                           background: `linear-gradient(90deg, ${config.display.customTextColor} 50%, ${darkAppearance.darkTextColor} 50%)`,
                         }}
@@ -962,7 +964,7 @@ export const App: React.FC = () => {
                   </div>
 
                   {config.display.colorPreset === 'custom' && (
-                    <div className="mt-3 flex items-center gap-3 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div className="mt-3 flex items-center gap-3 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 dark:text-slate-300 dark:bg-slate-800/70 dark:border-slate-700">
                       <label className="font-medium">浅色网页译文颜色：</label>
                       <input
                         type="color"
@@ -978,12 +980,12 @@ export const App: React.FC = () => {
                             },
                           })
                         }
-                        className="h-8 w-14 rounded border border-slate-200 cursor-pointer"
+                        className="h-8 w-14 rounded border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent"
                       />
-                      <span className="font-mono text-slate-500">
+                      <span className="font-mono text-slate-500 dark:text-slate-300">
                         {config.display.customTextColor}
                       </span>
-                      <span className="text-slate-400">
+                      <span className="text-slate-400 dark:text-slate-400">
                         （深色网页将自动提亮为{' '}
                         <span className="font-mono">{darkAppearance.darkTextColor}</span>）
                       </span>
@@ -994,7 +996,7 @@ export const App: React.FC = () => {
                 {/* Font Family & Font Scale */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                       译文字体
                     </label>
                     <select
@@ -1008,7 +1010,7 @@ export const App: React.FC = () => {
                           },
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
                       {Object.values(FONT_FAMILY_PRESETS).map((f) => (
                         <option key={f.id} value={f.id}>
@@ -1019,7 +1021,7 @@ export const App: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                       译文字号缩放（{config.display.fontScale.toFixed(2)}x）
                     </label>
                     <input
@@ -1092,19 +1094,19 @@ export const App: React.FC = () => {
         {section === 'interactions' && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">交互方式与 YouTube 字幕</h2>
-              <p className="text-sm text-slate-500 mt-1">日常主要通过扩展栏图标点击控制；这里可开关划词、输入框三连空格与 YouTube 字幕。</p>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">交互方式与 YouTube 字幕</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">日常主要通过扩展栏图标点击控制；这里可开关划词、输入框三连空格与 YouTube 字幕。</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
               {/* Selection Popup */}
               <div className="p-5 flex items-center justify-between gap-4">
                 <div>
-                  <div className="font-semibold text-sm text-slate-900">划词翻译与 AI 语境卡片</div>
-                  <div className="text-xs text-slate-500 mt-0.5">选中文本后先显示小图标，点击展开译文与 AI 语境解析</div>
+                  <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">划词翻译与 AI 语境卡片</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">选中文本后先显示小图标，点击展开译文与 AI 语境解析</div>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
-                  <label className="flex items-center gap-1.5 text-slate-600">
+                  <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                     <input
                       type="checkbox"
                       checked={config.interactions.selectionPopup.showMiniIcon}
@@ -1146,8 +1148,8 @@ export const App: React.FC = () => {
               {/* Input Triple Space */}
               <div className="p-5 flex items-center justify-between gap-4">
                 <div>
-                  <div className="font-semibold text-sm text-slate-900">输入框三连空格翻译</div>
-                  <div className="text-xs text-slate-500 mt-0.5">在任意输入框输入中文后连按三下空格，原地替换为目标外语</div>
+                  <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">输入框三连空格翻译</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">在任意输入框输入中文后连按三下空格，原地替换为目标外语</div>
                 </div>
                 <div className="flex items-center gap-3">
                   <select
@@ -1164,7 +1166,7 @@ export const App: React.FC = () => {
                         },
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     {TARGET_LANGUAGES.map((l) => (
                       <option key={l.code} value={l.code}>
@@ -1196,8 +1198,8 @@ export const App: React.FC = () => {
               <div className="p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-semibold text-sm text-slate-900">YouTube 视频双语字幕</div>
-                    <div className="text-xs text-slate-500 mt-0.5">支持自动断点合句、全屏叠加显示、滑动窗口预翻译与本地缓存</div>
+                    <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">YouTube 视频双语字幕</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">支持自动断点合句、全屏叠加显示、滑动窗口预翻译与本地缓存</div>
                   </div>
                   <input
                     type="checkbox"
@@ -1218,7 +1220,7 @@ export const App: React.FC = () => {
                   />
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs pt-1">
-                  <label className="flex items-center gap-1.5 text-slate-700">
+                  <label className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                     <input
                       type="checkbox"
                       checked={config.interactions.youtubeSubtitles.autoEnable}
@@ -1251,7 +1253,7 @@ export const App: React.FC = () => {
                         },
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-2 py-1"
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <option value="bilingual">双语字幕</option>
                     <option value="translated-only">仅译文字幕</option>
@@ -1270,12 +1272,12 @@ export const App: React.FC = () => {
                         },
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-2 py-1"
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <option value="source-first">原文在上 / 译文在下</option>
                     <option value="translation-first">译文在上 / 原文在下</option>
                   </select>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
                     <span>字号 {config.interactions.youtubeSubtitles.fontSize}px</span>
                     <input
                       type="range"
@@ -1307,23 +1309,23 @@ export const App: React.FC = () => {
         {section === 'sites' && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">站点与域名规则</h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">站点与域名规则</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 已内置 GitHub、X/Twitter、Reddit、Hacker News、Substack、Medium、MDN、Wikipedia、arXiv 精细规则；这里可管理域名黑白名单与自定义规则。
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Auto Translate Domains */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div className="font-semibold text-sm text-slate-900">自动翻译域名</div>
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">自动翻译域名</div>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     placeholder="如 news.ycombinator.com"
                     value={newAutoDomain}
                     onChange={(e) => setNewAutoDomain(e.target.value)}
-                    className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                    className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                   <button
                     type="button"
@@ -1341,7 +1343,7 @@ export const App: React.FC = () => {
                       });
                       setNewAutoDomain('');
                     }}
-                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs text-white"
+                    className="rounded-lg bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 px-3 py-1.5 text-xs text-white"
                   >
                     添加
                   </button>
@@ -1350,7 +1352,7 @@ export const App: React.FC = () => {
                   {config.domainRules.autoTranslateDomains.map((d) => (
                     <div
                       key={d}
-                      className="flex items-center justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg"
+                      className="flex items-center justify-between text-xs bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg"
                     >
                       <span>{d}</span>
                       <button
@@ -1366,7 +1368,7 @@ export const App: React.FC = () => {
                             },
                           })
                         }
-                        className="text-slate-400 hover:text-red-600"
+                        className="text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                       >
                         删除
                       </button>
@@ -1376,15 +1378,15 @@ export const App: React.FC = () => {
               </div>
 
               {/* Never Translate Domains */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div className="font-semibold text-sm text-slate-900">永不自动翻译域名</div>
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">永不自动翻译域名</div>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     placeholder="如 localhost 或 internal.corp"
                     value={newNeverDomain}
                     onChange={(e) => setNewNeverDomain(e.target.value)}
-                    className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                    className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                   <button
                     type="button"
@@ -1402,7 +1404,7 @@ export const App: React.FC = () => {
                       });
                       setNewNeverDomain('');
                     }}
-                    className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-white"
+                    className="rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 px-3 py-1.5 text-xs text-white"
                   >
                     添加
                   </button>
@@ -1411,7 +1413,7 @@ export const App: React.FC = () => {
                   {config.domainRules.neverTranslateDomains.map((d) => (
                     <div
                       key={d}
-                      className="flex items-center justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg"
+                      className="flex items-center justify-between text-xs bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg"
                     >
                       <span>{d}</span>
                       <button
@@ -1427,7 +1429,7 @@ export const App: React.FC = () => {
                             },
                           })
                         }
-                        className="text-slate-400 hover:text-red-600"
+                        className="text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                       >
                         删除
                       </button>
@@ -1438,9 +1440,9 @@ export const App: React.FC = () => {
             </div>
 
             {/* Custom CSS Site Rules */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="font-semibold text-sm text-slate-900">自定义站点 CSS 选择器规则</div>
+                <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">自定义站点 CSS 选择器规则</div>
                 <button
                   type="button"
                   onClick={() => {
@@ -1460,13 +1462,13 @@ export const App: React.FC = () => {
                       },
                     });
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs text-white"
+                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 px-3 py-1.5 text-xs text-white"
                 >
                   <Plus className="h-3.5 w-3.5" /> 新增规则
                 </button>
               </div>
               {config.domainRules.customSiteRules.map((rule) => (
-                <div key={rule.id} className="rounded-xl border border-slate-200 p-3 space-y-2 text-xs">
+                <div key={rule.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2 text-xs">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -1493,7 +1495,7 @@ export const App: React.FC = () => {
                           domainRules: { ...config.domainRules, customSiteRules: next },
                         });
                       }}
-                      className="rounded border border-slate-200 px-2 py-1 w-36"
+                      className="rounded border border-slate-200 bg-white px-2 py-1 w-36 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     <input
                       type="text"
@@ -1508,7 +1510,7 @@ export const App: React.FC = () => {
                           domainRules: { ...config.domainRules, customSiteRules: next },
                         });
                       }}
-                      className="rounded border border-slate-200 px-2 py-1 flex-1 font-mono"
+                      className="rounded border border-slate-200 bg-white px-2 py-1 flex-1 font-mono text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
                     <button
                       type="button"
@@ -1521,7 +1523,7 @@ export const App: React.FC = () => {
                           domainRules: { ...config.domainRules, customSiteRules: next },
                         });
                       }}
-                      className="text-red-500 hover:text-red-700"
+                      className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                     >
                       删除
                     </button>
@@ -1548,7 +1550,7 @@ export const App: React.FC = () => {
                           domainRules: { ...config.domainRules, customSiteRules: next },
                         });
                       }}
-                      className="rounded border border-slate-200 px-2 py-1 font-mono"
+                      className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
                     <input
                       type="text"
@@ -1571,7 +1573,7 @@ export const App: React.FC = () => {
                           domainRules: { ...config.domainRules, customSiteRules: next },
                         });
                       }}
-                      className="rounded border border-slate-200 px-2 py-1 font-mono"
+                      className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
                   </div>
                 </div>
@@ -1584,16 +1586,16 @@ export const App: React.FC = () => {
         {section === 'backup' && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">本地缓存与 JSON 备份</h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">本地缓存与 JSON 备份</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 所有翻译结果缓存于浏览器 IndexedDB（最多 10,000 条、30 天自动淘汰）；所有配置可一键导出导入。
               </p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex items-center justify-between">
               <div>
-                <div className="text-sm font-semibold text-slate-900">IndexedDB 本地翻译缓存</div>
-                <div className="text-xs text-slate-500 mt-1">
+                <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">IndexedDB 本地翻译缓存</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   当前缓存：{cacheStats.count} 条记录（约{' '}
                   {(cacheStats.estimatedBytes / 1024).toFixed(1)} KB）
                 </div>
@@ -1606,15 +1608,15 @@ export const App: React.FC = () => {
                     .then(() => loadCacheStats())
                     .catch(() => {});
                 }}
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-100"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
               >
                 清空所有缓存
               </button>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-              <div className="text-sm font-semibold text-slate-900">配置导出与导入</div>
-              <label className="flex items-center gap-2 text-xs text-slate-700">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">配置导出与导入</div>
+              <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={redactOnExport}
@@ -1627,13 +1629,13 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleExport}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                 >
                   <Download className="h-4 w-4" />
                   导出 JSON 配置
                 </button>
 
-                <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
                   <Upload className="h-4 w-4" />
                   导入 JSON 配置
                   <input

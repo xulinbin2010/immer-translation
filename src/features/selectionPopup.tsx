@@ -22,6 +22,7 @@ import type {
 import { resolveTranslationAppearance } from '../utils/colorUtils';
 import { extractContextSentence, isEditableElement } from '../utils/domHelpers';
 import { formatRuntimeError, isExtensionContextValid } from '../utils/runtimeSafe';
+import { usePrefersDark } from '../utils/usePrefersDark';
 
 interface SelectionState {
   text: string;
@@ -107,6 +108,7 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
   const [explainResult, setExplainResult] = useState<ExplainSelectionResponse | null>(null);
   const [explainError, setExplainError] = useState('');
   const [copied, setCopied] = useState(false);
+  const isDark = usePrefersDark();
 
   const mouseUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
@@ -324,7 +326,7 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
             setSelState({ ...selState, mode: 'card' });
           }}
           title="翻译选中文本"
-          className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-blue-600 shadow-lg border border-slate-200 hover:bg-blue-600 hover:text-white transition cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-blue-600 shadow-lg border border-slate-200 hover:bg-blue-600 hover:text-white dark:bg-slate-900 dark:text-blue-400 dark:border-slate-700 dark:hover:bg-blue-600 dark:hover:text-white transition cursor-pointer"
         >
           <Languages className="h-4 w-4" />
         </button>
@@ -335,7 +337,7 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
   const isSide = activeTab === 'translate' && layoutMode === 'side';
   const cardWidth = isSide ? 700 : 460;
   const clampedPos = clampCardPosition(pos.x, pos.y, cardWidth);
-  const appearance = resolveTranslationAppearance(config.display, false);
+  const appearance = resolveTranslationAppearance(config.display, isDark);
 
   const handleHeaderMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
@@ -394,7 +396,7 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
     <div
       data-it-ui="1"
       data-testid="it-selection-card"
-      className="fixed z-[2147483643] max-w-[92vw] rounded-2xl bg-white shadow-2xl border border-slate-200/90 text-slate-800 text-xs overflow-hidden font-sans flex flex-col"
+      className="fixed z-[2147483643] max-w-[92vw] rounded-2xl bg-white shadow-2xl border border-slate-200/90 text-slate-800 dark:bg-slate-900 dark:border-slate-700/90 dark:text-slate-200 text-xs overflow-hidden font-sans flex flex-col"
       style={{
         left: `${clampedPos.x}px`,
         top: `${clampedPos.y}px`,
@@ -406,17 +408,17 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
       <div
         data-testid="it-selection-header"
         onMouseDown={handleHeaderMouseDown}
-        className="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 border-b border-slate-100 cursor-move select-none shrink-0"
+        className="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 border-b border-slate-100 dark:bg-slate-800/80 dark:border-slate-800 cursor-move select-none shrink-0"
       >
         <div className="flex items-center gap-1.5">
-          <GripHorizontal className="h-3.5 w-3.5 text-slate-300 mr-0.5" />
+          <GripHorizontal className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 mr-0.5" />
           <button
             type="button"
             onClick={() => setActiveTab('translate')}
             className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1 transition ${
               activeTab === 'translate'
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-700 dark:text-blue-400'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Languages className="h-3.5 w-3.5" /> 译文
@@ -426,8 +428,8 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
             onClick={() => setActiveTab('explain')}
             className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1 transition ${
               activeTab === 'explain'
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-700 dark:text-blue-400'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" /> AI 语境解释
@@ -440,7 +442,7 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
               type="button"
               onClick={() => setLayoutMode(layoutMode === 'side' ? 'stack' : 'side')}
               title={layoutMode === 'side' ? '切换为上下布局' : '切换为左右分栏'}
-              className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 hover:text-blue-600 hover:border-blue-300 transition"
+              className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 hover:text-blue-600 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-blue-400 dark:hover:border-blue-500/70 transition"
             >
               {layoutMode === 'side' ? (
                 <>
@@ -460,7 +462,7 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
               stopDragging();
               setSelState(null);
             }}
-            className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/50"
+            className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/50 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-700/70"
           >
             <X className="h-4 w-4" />
           </button>
@@ -472,36 +474,36 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
         {activeTab === 'translate' ? (
           <div className={isSide ? 'grid grid-cols-1 md:grid-cols-2 gap-4 items-start' : 'space-y-3'}>
             {/* Source Column */}
-            <div className="rounded-xl bg-slate-50/90 border border-slate-200/70 p-3 flex flex-col gap-2 max-h-[56vh] overflow-y-auto">
-              <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 select-none">
+            <div className="rounded-xl bg-slate-50/90 border border-slate-200/70 dark:bg-slate-800/70 dark:border-slate-700/70 p-3 flex flex-col gap-2 max-h-[56vh] overflow-y-auto">
+              <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 dark:text-slate-500 select-none">
                 <span>原文</span>
                 <button
                   type="button"
                   onClick={() => handleSpeak(selState.text)}
                   title="朗读原文"
-                  className="text-slate-400 hover:text-blue-600 p-0.5"
+                  className="text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 p-0.5"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <div className="text-[13px] text-slate-700 select-text">
+              <div className="text-[13px] text-slate-700 dark:text-slate-200 select-text">
                 {renderFormattedParagraphs(selState.text)}
               </div>
             </div>
 
             {/* Translation Column */}
-            <div className="rounded-xl bg-blue-50/30 border border-slate-200/70 p-3 flex flex-col gap-2 max-h-[56vh] overflow-y-auto">
-              <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 select-none">
+            <div className="rounded-xl bg-blue-50/30 border border-slate-200/70 dark:bg-blue-950/25 dark:border-slate-700/70 p-3 flex flex-col gap-2 max-h-[56vh] overflow-y-auto">
+              <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 dark:text-slate-500 select-none">
                 <span>译文</span>
                 {!loadingTrans && transResult && (
                   <button
                     type="button"
                     onClick={() => void handleCopy(transResult)}
-                    className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-blue-600"
+                    className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400"
                   >
                     {copied ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-600" /> 已复制
+                        <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> 已复制
                       </>
                     ) : (
                       <>
@@ -513,14 +515,14 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
               </div>
 
               {loadingTrans && (
-                <div className="flex items-center gap-1.5 text-slate-500 py-3">
-                  <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 py-3">
+                  <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" />
                   <span>正在翻译…</span>
                 </div>
               )}
 
               {transError && (
-                <div className="text-red-600 bg-red-50 rounded-lg p-2.5">{transError}</div>
+                <div className="text-red-600 bg-red-50 dark:text-red-300 dark:bg-red-950/50 rounded-lg p-2.5">{transError}</div>
               )}
 
               {!loadingTrans && transResult && (
@@ -538,28 +540,28 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-start justify-between gap-2 bg-slate-50/80 rounded-xl p-2.5 border border-slate-100 max-h-28 overflow-y-auto">
-              <div className="text-xs text-slate-600 select-text">
+            <div className="flex items-start justify-between gap-2 bg-slate-50/80 dark:bg-slate-800/70 rounded-xl p-2.5 border border-slate-100 dark:border-slate-700/70 max-h-28 overflow-y-auto">
+              <div className="text-xs text-slate-600 dark:text-slate-300 select-text">
                 {renderFormattedParagraphs(selState.text)}
               </div>
               <button
                 type="button"
                 onClick={() => handleSpeak(selState.text)}
                 title="朗读原文"
-                className="shrink-0 text-slate-400 hover:text-blue-600 p-0.5"
+                className="shrink-0 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 p-0.5"
               >
                 <Volume2 className="h-3.5 w-3.5" />
               </button>
             </div>
 
             {loadingExplain && (
-              <div className="flex items-center gap-1.5 text-slate-500 py-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+              <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 py-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600 dark:text-blue-400" />
                 <span>正在结合上下文分析…</span>
               </div>
             )}
             {explainError && (
-              <div className="text-red-600 bg-red-50 rounded-lg p-2">{explainError}</div>
+              <div className="text-red-600 bg-red-50 dark:text-red-300 dark:bg-red-950/50 rounded-lg p-2">{explainError}</div>
             )}
             {!loadingExplain && explainResult && (
               <div className="space-y-2.5">
@@ -574,23 +576,23 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
                     {explainResult.translation}
                   </span>
                   {explainResult.phonetic && (
-                    <span className="text-[11px] text-slate-500 font-mono">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                       /{explainResult.phonetic}/
                     </span>
                   )}
                   {explainResult.partOfSpeech && (
-                    <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                    <span className="rounded bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
                       {explainResult.partOfSpeech}
                     </span>
                   )}
                 </div>
 
-                <div className="text-xs text-slate-700 select-text">
+                <div className="text-xs text-slate-700 dark:text-slate-200 select-text">
                   {renderFormattedParagraphs(explainResult.briefExplanation)}
                 </div>
 
                 {explainResult.contextUsage && (
-                  <div className="rounded-xl bg-indigo-50/70 p-2.5 text-[11px] text-indigo-900 border border-indigo-100 select-text">
+                  <div className="rounded-xl bg-indigo-50/70 p-2.5 text-[11px] text-indigo-900 border border-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-200 dark:border-indigo-900/60 select-text">
                     <span className="font-semibold flex items-center gap-1 mb-0.5">
                       <BookOpen className="h-3 w-3" /> 当前语境解析
                     </span>
@@ -599,10 +601,10 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
                 )}
 
                 {explainResult.examples && explainResult.examples.length > 0 && (
-                  <div className="space-y-1 pt-1.5 border-t border-slate-100 select-text">
-                    <div className="text-[11px] font-medium text-slate-500">例句</div>
+                  <div className="space-y-1 pt-1.5 border-t border-slate-100 dark:border-slate-800 select-text">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">例句</div>
                     {explainResult.examples.map((ex, i) => (
-                      <div key={i} className="text-[11px] text-slate-600 leading-relaxed">
+                      <div key={i} className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                         • {ex}
                       </div>
                     ))}

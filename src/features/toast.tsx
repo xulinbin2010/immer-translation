@@ -12,7 +12,7 @@ export const UndoToastApp: React.FC<{
   return (
     <div
       data-it-ui="1"
-      className="fixed bottom-5 right-5 z-[2147483645] flex items-center gap-2.5 rounded-xl bg-slate-900/95 px-3.5 py-2.5 text-xs text-white shadow-xl backdrop-blur"
+      className="fixed bottom-5 right-5 z-[2147483645] flex items-center gap-2.5 rounded-xl bg-slate-900/95 border border-slate-700/70 dark:bg-slate-800/95 dark:border-slate-600/70 px-3.5 py-2.5 text-xs text-white shadow-xl backdrop-blur"
     >
       <Eye className="h-3.5 w-3.5 text-blue-400" />
       <span>{message}</span>

@@ -185,4 +185,47 @@ describe('SelectionPopupApp', () => {
     expect(parseFloat(card.style.top)).toBe(128);
     p.remove();
   });
+
+  it('uses dark-mode translation text color when browser prefers-color-scheme is dark', async () => {
+    let matches = true;
+    let changeHandler: ((event: MediaQueryListEvent) => void) | null = null;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(prefers-color-scheme: dark)' ? matches : false,
+        media: query,
+        addEventListener: (_event: string, cb: (event: MediaQueryListEvent) => void) => {
+          changeHandler = cb;
+        },
+        removeEventListener: vi.fn(),
+      }))
+    );
+
+    await act(async () => {
+      root.render(
+        <SelectionPopupApp config={DEFAULT_CONFIG} externalTriggerRef={externalTriggerRef} />
+      );
+    });
+
+    await act(async () => {
+      externalTriggerRef.current?.('Hello dark mode');
+      await Promise.resolve();
+    });
+
+    const transParagraph = Array.from(container.querySelectorAll('p')).find((el) =>
+      el.textContent?.includes('你好世界')
+    );
+    const transBox = transParagraph?.closest('[style*="color"]') as HTMLElement | null;
+    expect(transBox).not.toBeNull();
+    // ocean-blue dark color is #7dd3fc -> rgb(125, 211, 252)
+    expect(transBox?.style.color).toBe('rgb(125, 211, 252)');
+
+    // Switching browser back to light updates translation color reactively
+    matches = false;
+    await act(async () => {
+      changeHandler?.({ matches: false } as MediaQueryListEvent);
+    });
+    // ocean-blue light color is #1d5fa7 -> rgb(29, 95, 167)
+    expect(transBox?.style.color).toBe('rgb(29, 95, 167)');
+  });
 });
