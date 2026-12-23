@@ -96,6 +96,9 @@ function hasBlockChild(el: HTMLElement): boolean {
   return false;
 }
 
+const INLINE_WRAPPER_BLOCKED_DESCENDANTS =
+  'p, div, ul, ol, li, blockquote, h1, h2, h3, h4, h5, h6, pre, table, section, article, nav, aside, header, footer, form, button, input, textarea, select';
+
 function hasDirectMeaningfulText(el: HTMLElement): boolean {
   for (const node of Array.from(el.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 0) {
@@ -103,6 +106,17 @@ function hasDirectMeaningfulText(el: HTMLElement): boolean {
     }
   }
   return false;
+}
+
+/**
+ * Rich-text editors (Draft.js, Lexical, Slate, X Articles) often render paragraphs as
+ * leaf <div> blocks whose text lives inside nested <span> elements instead of direct text nodes.
+ */
+function hasWrappedInlineText(el: HTMLElement): boolean {
+  if (el.children.length === 0) return false;
+  if (el.querySelector(INLINE_WRAPPER_BLOCKED_DESCENDANTS)) return false;
+  if (!el.querySelector('span')) return false;
+  return (el.textContent ?? '').trim().length > 0;
 }
 
 /**
@@ -144,7 +158,7 @@ function collectLeafCardDivs(container: ParentNode): HTMLElement[] {
   for (const node of Array.from(divs)) {
     if (!(node instanceof HTMLElement)) continue;
     if (hasBlockChild(node)) continue;
-    if (!hasDirectMeaningfulText(node)) continue;
+    if (!hasDirectMeaningfulText(node) && !hasWrappedInlineText(node)) continue;
     const text = (node.textContent ?? '').trim();
     if (text.length >= 12) {
       picked.push(node);
@@ -207,10 +221,12 @@ export function extractTranslatableBlocks(
 
     const tagUpper = rawEl.tagName.toUpperCase();
 
-    // In full-page mode, only translate div/span/a/button if they directly own text and don't wrap block children
+    // In full-page mode, only translate div/span/a/button if they directly own text (or a leaf div wrapping span text) and don't wrap block children
     if (scope === 'full' && (tagUpper === 'DIV' || tagUpper === 'SPAN' || tagUpper === 'A' || tagUpper === 'BUTTON')) {
       if (hasBlockChild(rawEl)) continue;
-      if (!hasDirectMeaningfulText(rawEl)) continue;
+      if (!hasDirectMeaningfulText(rawEl) && !(tagUpper === 'DIV' && hasWrappedInlineText(rawEl))) {
+        continue;
+      }
       // Avoid picking a small <span> inside an <p>/<li>/<a>/<div> that will also be picked or already picked
       if (tagUpper === 'SPAN' && rawEl.closest('p, h1, h2, h3, h4, h5, h6, li, a, button, td, th')) {
         continue;
