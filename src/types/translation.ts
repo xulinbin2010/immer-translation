@@ -49,3 +49,12 @@ export interface YouTubeSubtitleStatus {
   loading: boolean;
   error?: string;
 }
+
+export interface ReaderModeStatus {
+  open: boolean;
+  title?: string;
+  state: 'idle' | 'translating' | 'translated';
+  translatedCount: number;
+  cachedCount: number;
+  failedCount: number;
+}

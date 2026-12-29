@@ -88,14 +88,38 @@ function renderFormattedParagraphs(text: string): React.ReactNode {
   );
 }
 
+function findShadowRootFromEvent(e: Event): ShadowRoot | null {
+  const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+  for (const node of path) {
+    if (node instanceof ShadowRoot) {
+      return node;
+    }
+  }
+  return null;
+}
+
+function getSelectionForRoot(shadowRoot: ShadowRoot | null): Selection | null {
+  if (shadowRoot) {
+    const shadowSel = (
+      shadowRoot as ShadowRoot & { getSelection?: () => Selection | null }
+    ).getSelection?.();
+    if (shadowSel && shadowSel.toString().trim()) {
+      return shadowSel;
+    }
+  }
+  return window.getSelection();
+}
+
 interface SelectionPopupProps {
   config: AppConfig;
   externalTriggerRef: React.MutableRefObject<((text: string) => void) | null>;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
   config,
   externalTriggerRef,
+  onOpenChange,
 }) => {
   const [selState, setSelState] = useState<SelectionState | null>(null);
   const [pos, setPos] = useState<CardPosition>({ x: 16, y: 16 });
@@ -121,10 +145,11 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
   };
 
   useEffect(() => {
+    onOpenChange?.(Boolean(selState));
     if (!selState) {
       stopDragging();
     }
-  }, [selState]);
+  }, [selState, onOpenChange]);
 
   useEffect(() => {
     return () => {
@@ -164,15 +189,24 @@ export const SelectionPopupApp: React.FC<SelectionPopupProps> = ({
       if (!config.interactions.selectionPopup.enabled) return;
       if (e.button !== 0) return;
       if (isEventInsideItUi(e)) return;
-      const target = e.target instanceof Element ? e.target : null;
+      const composedFirst = typeof e.composedPath === 'function' ? e.composedPath()[0] : null;
+      const target =
+        composedFirst instanceof Element
+          ? composedFirst
+          : e.target instanceof Element
+            ? e.target
+            : null;
       if (isEditableElement(target)) return;
+
+      // Capture ShadowRoot synchronously before composedPath() resets after dispatch
+      const shadowRoot = findShadowRootFromEvent(e);
 
       if (mouseUpTimerRef.current) {
         clearTimeout(mouseUpTimerRef.current);
       }
       mouseUpTimerRef.current = setTimeout(() => {
         mouseUpTimerRef.current = null;
-        const selection = window.getSelection();
+        const selection = getSelectionForRoot(shadowRoot);
         const text = selection?.toString().trim() ?? '';
         if (!text || text.length > 5000) {
           return;

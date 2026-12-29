@@ -52,6 +52,10 @@ export function mergeWithDefaults(raw: unknown): AppConfig {
       ...DEFAULT_CONFIG.display,
       ...(obj.display ?? {}),
     },
+    reader: {
+      ...DEFAULT_CONFIG.reader,
+      ...(obj.reader ?? {}),
+    },
     interactions: {
       selectionPopup: {
         ...DEFAULT_CONFIG.interactions.selectionPopup,

@@ -64,6 +64,22 @@ export type DisplayMode = z.infer<typeof DisplayModeSchema>;
 export const TranslationScopeSchema = z.enum(['smart', 'full']);
 export type TranslationScope = z.infer<typeof TranslationScopeSchema>;
 
+export const ReaderThemeSchema = z.enum(['auto', 'light', 'sepia', 'dark']);
+export type ReaderTheme = z.infer<typeof ReaderThemeSchema>;
+
+export const ReaderFontSizeSchema = z.enum(['sm', 'md', 'lg']);
+export type ReaderFontSize = z.infer<typeof ReaderFontSizeSchema>;
+
+export const ReaderWidthSchema = z.enum(['narrow', 'medium', 'wide']);
+export type ReaderWidth = z.infer<typeof ReaderWidthSchema>;
+
+export const ReaderSettingsSchema = z.object({
+  theme: ReaderThemeSchema.default('auto'),
+  fontSize: ReaderFontSizeSchema.default('md'),
+  width: ReaderWidthSchema.default('medium'),
+});
+export type ReaderSettings = z.infer<typeof ReaderSettingsSchema>;
+
 export const ColorPresetIdSchema = z.enum([
   'ocean-blue',
   'jade-green',
@@ -226,6 +242,11 @@ export const AppConfigSchema = z.object({
   prompts: z.array(PromptTemplateSchema).min(1),
   glossary: z.array(GlossaryEntrySchema),
   display: DisplaySettingsSchema,
+  reader: ReaderSettingsSchema.default({
+    theme: 'auto',
+    fontSize: 'md',
+    width: 'medium',
+  }),
   interactions: InteractionSettingsSchema,
   domainRules: DomainRulesSchema,
 });
@@ -415,6 +436,11 @@ export const DEFAULT_CONFIG: AppConfig = {
     fontFamily: 'sans',
     accentColor: '#1d5fa7',
     fontScale: 0.96,
+  },
+  reader: {
+    theme: 'auto',
+    fontSize: 'md',
+    width: 'medium',
   },
   interactions: {
     selectionPopup: {

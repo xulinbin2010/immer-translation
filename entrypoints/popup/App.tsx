@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   Ban,
+  BookOpen,
   BookOpenCheck,
+  ExternalLink,
   Languages,
   RefreshCw,
   Settings,
@@ -19,21 +21,28 @@ import {
   type TranslationScope,
 } from '../../src/types/config';
 import type { BackgroundRequest, TabCommand } from '../../src/types/message';
-import type { PageStatus, YouTubeSubtitleStatus } from '../../src/types/translation';
+import type { PageStatus, ReaderModeStatus, YouTubeSubtitleStatus } from '../../src/types/translation';
+import {
+  getPageDisplayLabel,
+  isFileUrl,
+  isSupportedPageUrl,
+} from '../../src/utils/urlPolicy';
 import { usePrefersDark } from '../../src/utils/usePrefersDark';
 
-function isRestrictedBrowserPage(url?: string): boolean {
-  if (!url || !/^https?:\/\//i.test(url)) return true;
-  try {
-    const u = new URL(url);
-    return (
-      u.hostname === 'chromewebstore.google.com' ||
-      (u.hostname === 'chrome.google.com' && u.pathname.startsWith('/webstore')) ||
-      (u.hostname === 'microsoftedge.microsoft.com' && u.pathname.startsWith('/addons'))
-    );
-  } catch {
-    return true;
-  }
+type UnreachableReason =
+  | 'restricted'
+  | 'file-access-needed'
+  | 'restricted-or-file'
+  | 'failed';
+
+function checkAllowedFileSchemeAccess(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!chrome.extension?.isAllowedFileSchemeAccess) {
+      resolve(false);
+      return;
+    }
+    chrome.extension.isAllowedFileSchemeAccess((allowed) => resolve(Boolean(allowed)));
+  });
 }
 
 const STYLE_OPTIONS: Array<{ value: DisplayStyle; label: string }> = [
@@ -48,9 +57,11 @@ export const App: React.FC = () => {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [tabId, setTabId] = useState<number | null>(null);
   const [hostname, setHostname] = useState('');
+  const [pageLabel, setPageLabel] = useState('');
   const [pageStatus, setPageStatus] = useState<PageStatus | null>(null);
+  const [readerStatus, setReaderStatus] = useState<ReaderModeStatus | null>(null);
   const [ytStatus, setYtStatus] = useState<YouTubeSubtitleStatus | null>(null);
-  const [unreachableReason, setUnreachableReason] = useState<'restricted' | 'failed' | null>(null);
+  const [unreachableReason, setUnreachableReason] = useState<UnreachableReason | null>(null);
   const [connecting, setConnecting] = useState(false);
   const isDark = usePrefersDark();
 
@@ -66,13 +77,26 @@ export const App: React.FC = () => {
       let parsedHost = '';
       try {
         const u = new URL(tab.url || '');
-        parsedHost = u.hostname;
+        parsedHost = u.protocol === 'file:' ? '' : u.hostname;
         setHostname(parsedHost);
       } catch {
         setHostname('');
       }
+      setPageLabel(getPageDisplayLabel(tab.url));
 
-      if (isRestrictedBrowserPage(tab.url)) {
+      const allowedFileAccess = await checkAllowedFileSchemeAccess();
+
+      if (isFileUrl(tab.url) && !allowedFileAccess) {
+        setUnreachableReason('file-access-needed');
+        return;
+      }
+
+      if (!tab.url && !allowedFileAccess) {
+        setUnreachableReason('restricted-or-file');
+        return;
+      }
+
+      if (!isSupportedPageUrl(tab.url)) {
         setUnreachableReason('restricted');
         return;
       }
@@ -83,6 +107,14 @@ export const App: React.FC = () => {
             type: 'PAGE_GET_STATUS',
           } satisfies TabCommand)) as PageStatus;
           setPageStatus(status);
+          try {
+            const reader = (await chrome.tabs.sendMessage(targetTabId, {
+              type: 'READER_GET_STATUS',
+            } satisfies TabCommand)) as ReaderModeStatus;
+            setReaderStatus(reader);
+          } catch {
+            // Ignore
+          }
           if (parsedHost.endsWith('youtube.com')) {
             try {
               const yt = (await chrome.tabs.sendMessage(targetTabId, {
@@ -160,6 +192,16 @@ export const App: React.FC = () => {
     if (next) setYtStatus(next);
   };
 
+  const handleToggleReader = async () => {
+    const next = await sendTab<ReaderModeStatus>({ type: 'READER_TOGGLE' });
+    if (next) {
+      setReaderStatus(next);
+      if (next.open) {
+        window.close();
+      }
+    }
+  };
+
   const handleDomainToggle = async (kind: 'auto' | 'never') => {
     if (!hostname) return;
     const updated = await updateConfig((draft) => {
@@ -177,6 +219,12 @@ export const App: React.FC = () => {
       return draft;
     });
     setConfig(updated);
+  };
+
+  const handleOpenExtensionDetails = () => {
+    const extId = chrome.runtime?.id;
+    const url = extId ? `chrome://extensions/?id=${extId}` : 'chrome://extensions/';
+    void chrome.tabs.create({ url }).catch(() => {});
   };
 
   const isTranslated = pageStatus && pageStatus.state !== 'idle';
@@ -198,7 +246,7 @@ export const App: React.FC = () => {
           <div>
             <h1 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">ImmerTranslate</h1>
             <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[190px]">
-              {hostname || '当前页面'}
+              {pageLabel || hostname || '当前页面'}
             </p>
           </div>
         </div>
@@ -216,6 +264,34 @@ export const App: React.FC = () => {
       {connecting ? (
         <div className="rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-700 dark:bg-blue-950/50 dark:border-blue-900/70 dark:text-blue-300">
           正在接入当前标签页…
+        </div>
+      ) : unreachableReason === 'file-access-needed' ? (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-300 space-y-2">
+          <p className="leading-relaxed">
+            本地文件（file://）需要开启文件访问权限。请在扩展详情页打开「允许访问文件网址」，然后刷新当前文件页面。
+          </p>
+          <button
+            type="button"
+            onClick={handleOpenExtensionDetails}
+            className="w-full py-1.5 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            前往开启「允许访问文件网址」
+          </button>
+        </div>
+      ) : unreachableReason === 'restricted-or-file' ? (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-300 space-y-2">
+          <p className="leading-relaxed">
+            当前页面暂不可用：可能是浏览器受限页面（如 chrome://），或您打开了本地文件（如 .md / .txt）但尚未开启「允许访问文件网址」。
+          </p>
+          <button
+            type="button"
+            onClick={handleOpenExtensionDetails}
+            className="w-full py-1.5 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            打开扩展详情页开启文件权限
+          </button>
         </div>
       ) : unreachableReason === 'restricted' ? (
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-300">
@@ -250,6 +326,31 @@ export const App: React.FC = () => {
             </button>
           )}
         </div>
+      )}
+
+      {/* Reader Mode Quick Toggle */}
+      {!connecting && !unreachableReason && (
+        <button
+          type="button"
+          onClick={() => void handleToggleReader()}
+          className={`w-full py-2 px-3 rounded-xl text-xs font-medium flex items-center justify-between border transition ${
+            readerStatus?.open
+              ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/40 dark:border-indigo-900/60 dark:text-indigo-300'
+              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800'
+          }`}
+        >
+          <span className="flex items-center gap-1.5">
+            <BookOpen className="h-4 w-4" />
+            {readerStatus?.open ? '退出双语阅读模式' : '双语阅读模式'}
+          </span>
+          <span className="text-[11px] font-medium opacity-75">
+            {readerStatus?.open
+              ? readerStatus.translatedCount > 0
+                ? `已译 ${readerStatus.translatedCount} 段`
+                : '阅读中'
+              : 'Alt+R'}
+          </span>
+        </button>
       )}
 
       {/* YouTube Subtitle Quick Toggle */}

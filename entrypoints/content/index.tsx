@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { applyDisplaySettingsVars } from '../../src/dom/renderer';
 import { InputTranslateController, type UndoToastRequest } from '../../src/features/inputTranslate';
 import { PageTranslateController } from '../../src/features/pageTranslate';
+import { ReaderModeController } from '../../src/features/readerMode';
 import { SelectionPopupApp } from '../../src/features/selectionPopup';
 import { UndoToastApp } from '../../src/features/toast';
 import { YouTubeSubtitlesController } from '../../src/features/youtubeSubtitles';
@@ -31,12 +32,15 @@ export default defineContentScript({
     let pageActive = false;
     let pageTranslating = false;
     let ytActive = false;
+    let readerActive = false;
+    let readerTranslating = false;
+    let selectionPopupOpen = false;
     let lastIconKey = '';
 
     const syncTabIcon = () => {
       if (!isExtensionContextValid()) return;
-      const active = pageActive || ytActive;
-      const translating = pageTranslating;
+      const active = pageActive || ytActive || readerActive;
+      const translating = pageTranslating || readerTranslating;
       const key = `${active}:${translating}`;
       if (key === lastIconKey) return;
       lastIconKey = key;
@@ -47,6 +51,26 @@ export default defineContentScript({
         } satisfies BackgroundRequest)
         .catch(() => {});
     };
+
+    const readerController = new ReaderModeController({
+      getConfig: getLatestConfig,
+      hasOpenSelectionPopup: () => selectionPopupOpen,
+      onNotify: (message) => {
+        toastSetter?.({ message });
+      },
+      onContextInvalidated: () => {
+        toastSetter?.({
+          message: '扩展已更新，请刷新当前页面以继续翻译',
+          actionLabel: '刷新页面',
+          onUndo: () => window.location.reload(),
+        });
+      },
+      onStatusChange: (status) => {
+        readerActive = status.open;
+        readerTranslating = status.open && status.state === 'translating';
+        syncTabIcon();
+      },
+    });
 
     const isYouTube = window.location.hostname.endsWith('youtube.com');
     const ytController = isYouTube
@@ -99,6 +123,7 @@ export default defineContentScript({
               setCfg(next);
               applyDisplaySettingsVars(next.display);
               pageController.onConfigChanged(next);
+              readerController.onConfigChanged(next);
               ytController?.updateConfig(next);
             });
             return () => {
@@ -108,7 +133,13 @@ export default defineContentScript({
 
           return (
             <>
-              <SelectionPopupApp config={cfg} externalTriggerRef={externalSelectionRef} />
+              <SelectionPopupApp
+                config={cfg}
+                externalTriggerRef={externalSelectionRef}
+                onOpenChange={(open) => {
+                  selectionPopupOpen = open;
+                }}
+              />
               <UndoToastApp
                 message={toast?.message ?? null}
                 hasUndo={Boolean(toast?.onUndo)}
@@ -150,14 +181,18 @@ export default defineContentScript({
     // SPA navigation listeners
     const origPushState = history.pushState;
     const origReplaceState = history.replaceState;
-    const onPopState = () => pageController.handleUrlChange();
+    const handleNavChange = () => {
+      pageController.handleUrlChange();
+      readerController.handleUrlChange();
+    };
+    const onPopState = () => handleNavChange();
     history.pushState = function (...args) {
       origPushState.apply(this, args);
-      pageController.handleUrlChange();
+      handleNavChange();
     };
     history.replaceState = function (...args) {
       origReplaceState.apply(this, args);
-      pageController.handleUrlChange();
+      handleNavChange();
     };
     window.addEventListener('popstate', onPopState);
 
@@ -236,8 +271,17 @@ export default defineContentScript({
           );
         return true;
       }
+      if (msg.type === 'READER_TOGGLE') {
+        sendResponse(readerController.toggle());
+        return false;
+      }
+      if (msg.type === 'READER_GET_STATUS') {
+        sendResponse(readerController.getStatus());
+        return false;
+      }
       if (msg.type === 'CONTEXT_TRANSLATE_SELECTION') {
-        const liveSelection = window.getSelection()?.toString().trim();
+        const readerSelection = readerController.getActiveSelectionText();
+        const liveSelection = readerSelection || window.getSelection()?.toString().trim();
         externalSelectionRef.current?.(liveSelection || msg.payload.text);
         sendResponse({ ok: true });
         return false;
@@ -255,6 +299,7 @@ export default defineContentScript({
       if (chrome.runtime?.id) {
         chrome.runtime.onMessage.removeListener(onRuntimeMessage);
       }
+      readerController.dispose();
       pageController.dispose();
       inputController.dispose();
       ytController?.dispose();

@@ -10,9 +10,17 @@ export interface RenderedBlockRef {
   inlineMode: boolean;
 }
 
-export function applyDisplaySettingsVars(settings: DisplaySettings): void {
-  const root = document.documentElement;
-  const isDarkPage = detectPageDarkBackground(document);
+export interface DisplayVarsOptions {
+  targetEl?: HTMLElement;
+  forceDark?: boolean;
+}
+
+export function applyDisplaySettingsVars(
+  settings: DisplaySettings,
+  options?: DisplayVarsOptions
+): void {
+  const root = options?.targetEl ?? document.documentElement;
+  const isDarkPage = options?.forceDark ?? detectPageDarkBackground(document);
   const resolved = resolveTranslationAppearance(settings, isDarkPage);
   root.style.setProperty('--it-text-color', resolved.textColor);
   root.style.setProperty('--it-accent-color', resolved.accentColor);
@@ -151,9 +159,10 @@ export function renderTranslationError(
 
 export function updateRenderedDisplaySettings(
   refs: Iterable<RenderedBlockRef>,
-  settings: DisplaySettings
+  settings: DisplaySettings,
+  options?: DisplayVarsOptions
 ): void {
-  applyDisplaySettingsVars(settings);
+  applyDisplaySettingsVars(settings, options);
   for (const ref of refs) {
     const isError = ref.host.getAttribute('data-it-state') === 'error';
     const isLoading = ref.host.getAttribute('data-it-state') === 'loading';
@@ -182,11 +191,11 @@ export function removeRenderedBlock(host: HTMLElement): void {
   host.removeAttribute('data-it-state');
 }
 
-export function restoreAllTranslations(): void {
-  document.querySelectorAll('[data-it-state]').forEach((el) => {
+export function restoreAllTranslations(root: ParentNode = document): void {
+  root.querySelectorAll('[data-it-state]').forEach((el) => {
     if (el instanceof HTMLElement) {
       removeRenderedBlock(el);
     }
   });
-  document.querySelectorAll('[data-it-wrapper="1"]').forEach((w) => w.remove());
+  root.querySelectorAll('[data-it-wrapper="1"]').forEach((w) => w.remove());
 }

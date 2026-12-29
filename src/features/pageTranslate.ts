@@ -2,12 +2,17 @@ import { BatchScheduler } from '../dom/batchScheduler';
 import { extractTranslatableBlocks, type ExtractedBlock } from '../dom/extractor';
 import { ViewportAndDomObserver } from '../dom/observer';
 import {
+  mountPlainTextViewIfNeeded,
+  unmountPlainTextViewIfNeeded,
+} from '../dom/plainTextDocument';
+import {
   applyDisplaySettingsVars,
   createLoadingPlaceholder,
   renderTranslationError,
   renderTranslationResult,
   restoreAllTranslations,
   updateRenderedDisplaySettings,
+  type DisplayVarsOptions,
   type RenderedBlockRef,
 } from '../dom/renderer';
 import { getActivePreset } from '../storage/configStore';
@@ -25,6 +30,17 @@ import {
   isExtensionContextValid,
 } from '../utils/runtimeSafe';
 
+export interface PageTranslateOptions {
+  getRootContainer?: () => ParentNode | null;
+  getScrollRoot?: () => Element | null;
+  ignoreSiteRules?: boolean;
+  watchMutations?: boolean;
+  autoTranslate?: boolean;
+  isolateDisplayMode?: boolean;
+  getDisplayVarsOptions?: () => DisplayVarsOptions | undefined;
+  getPageContext?: () => { title: string; url: string; description?: string };
+}
+
 export class PageTranslateController {
   private state: 'idle' | 'translating' | 'translated' = 'idle';
   private observer: ViewportAndDomObserver | null = null;
@@ -37,16 +53,24 @@ export class PageTranslateController {
   private statusListeners = new Set<(status: PageStatus) => void>();
   private lastUrl = '';
   private scopeOverride: TranslationScope | null = null;
+  private displayModeOverride: DisplayMode | null = null;
 
   constructor(
     private getConfig: () => AppConfig,
-    private onContextInvalidated?: () => void
+    private onContextInvalidated?: () => void,
+    private options: PageTranslateOptions = {}
   ) {}
 
   init(): void {
     this.lastUrl = window.location.href;
-    applyDisplaySettingsVars(this.getConfig().display);
-    this.maybeAutoTranslate();
+    applyDisplaySettingsVars(this.getConfig().display, this.options.getDisplayVarsOptions?.());
+    if (this.options.autoTranslate !== false) {
+      this.maybeAutoTranslate();
+    }
+  }
+
+  refreshDisplayVars(): void {
+    applyDisplaySettingsVars(this.getConfig().display, this.options.getDisplayVarsOptions?.());
   }
 
   subscribeStatus(listener: (status: PageStatus) => void): () => void {
@@ -58,7 +82,7 @@ export class PageTranslateController {
   getStatus(): PageStatus {
     return {
       state: this.state,
-      displayMode: this.getConfig().display.mode,
+      displayMode: this.displayModeOverride ?? this.getConfig().display.mode,
       translatedCount: this.translatedCount,
       cachedCount: this.cachedCount,
       failedCount: this.failedCount,
@@ -109,11 +133,16 @@ export class PageTranslateController {
   }
 
   setDisplayMode(mode: DisplayMode): void {
+    this.displayModeOverride = mode;
     const cfg = this.getConfig();
-    updateRenderedDisplaySettings(this.renderedRefs, {
-      ...cfg.display,
-      mode,
-    });
+    updateRenderedDisplaySettings(
+      this.renderedRefs,
+      {
+        ...cfg.display,
+        mode,
+      },
+      this.options.getDisplayVarsOptions?.()
+    );
     this.emitStatus();
   }
 
@@ -121,7 +150,8 @@ export class PageTranslateController {
     this.scopeOverride = scope;
     if (this.state === 'idle') return;
     if (scope === 'full') {
-      this.scanAndObserve(document);
+      const root = this.options.getRootContainer?.() ?? document;
+      this.scanAndObserve(root);
     } else {
       this.retranslate();
     }
@@ -129,7 +159,18 @@ export class PageTranslateController {
 
   onConfigChanged(nextConfig: AppConfig): void {
     this.scopeOverride = null;
-    updateRenderedDisplaySettings(this.renderedRefs, nextConfig.display);
+    if (!this.options.isolateDisplayMode) {
+      this.displayModeOverride = null;
+    }
+    const effectiveMode = this.displayModeOverride ?? nextConfig.display.mode;
+    updateRenderedDisplaySettings(
+      this.renderedRefs,
+      {
+        ...nextConfig.display,
+        mode: effectiveMode,
+      },
+      this.options.getDisplayVarsOptions?.()
+    );
     if (this.scheduler) {
       const preset = getActivePreset(nextConfig);
       this.scheduler.updateLimits(preset.maxBatchItems, preset.maxBatchChars);
@@ -143,9 +184,13 @@ export class PageTranslateController {
       this.onContextInvalidated?.();
       return;
     }
+    if (!this.options.getRootContainer) {
+      mountPlainTextViewIfNeeded(document);
+    }
+    const rootContainer = this.options.getRootContainer?.() ?? document;
     const cfg = this.getConfig();
     const preset = getActivePreset(cfg);
-    applyDisplaySettingsVars(cfg.display);
+    applyDisplaySettingsVars(cfg.display, this.options.getDisplayVarsOptions?.());
 
     this.translatedCount = 0;
     this.cachedCount = 0;
@@ -158,12 +203,13 @@ export class PageTranslateController {
       maxBatchItems: preset.maxBatchItems,
       maxBatchChars: preset.maxBatchChars,
       debounceMs: 120,
-      getPageContext: () => ({
-        title: document.title,
-        url: window.location.href,
-        description:
-          document.querySelector('meta[name="description"]')?.getAttribute('content') ?? undefined,
-      }),
+      getPageContext: () =>
+        this.options.getPageContext?.() ?? {
+          title: document.title,
+          url: window.location.href,
+          description:
+            document.querySelector('meta[name="description"]')?.getAttribute('content') ?? undefined,
+        },
       transport: async (items, pageContext) => {
         if (!isExtensionContextValid()) {
           this.restore();
@@ -199,13 +245,21 @@ export class PageTranslateController {
       },
     });
 
-    this.observer = new ViewportAndDomObserver(() => {
-      if (this.state !== 'idle') {
-        this.scanAndObserve(document);
+    this.observer = new ViewportAndDomObserver(
+      () => {
+        if (this.state !== 'idle') {
+          const currentRoot = this.options.getRootContainer?.() ?? document;
+          this.scanAndObserve(currentRoot);
+        }
+      },
+      {
+        scrollRoot: this.options.getScrollRoot?.() ?? null,
+        observeRoot: rootContainer instanceof Node ? rootContainer : document.body,
+        watchMutations: this.options.watchMutations,
       }
-    });
+    );
     this.observer.start();
-    this.scanAndObserve(document);
+    this.scanAndObserve(rootContainer);
   }
 
   private scanAndObserve(root: ParentNode): void {
@@ -215,7 +269,8 @@ export class PageTranslateController {
       root,
       cfg.targetLang,
       cfg.domainRules.customSiteRules,
-      activeScope
+      activeScope,
+      { ignoreSiteRules: this.options.ignoreSiteRules }
     );
 
     if (blocks.length === 0 && this.inflightCount === 0 && this.renderedRefs.size === 0) {
@@ -235,10 +290,14 @@ export class PageTranslateController {
   private translateBlock(block: ExtractedBlock): void {
     if (this.state === 'idle' || !this.scheduler) return;
     const cfg = this.getConfig();
+    const displayWithMode = {
+      ...cfg.display,
+      mode: this.displayModeOverride ?? cfg.display.mode,
+    };
     const ref = createLoadingPlaceholder(
       block.element,
       block.serialized,
-      cfg.display,
+      displayWithMode,
       block.inlineMode
     );
     this.renderedRefs.add(ref);
@@ -254,7 +313,11 @@ export class PageTranslateController {
           if (this.state === 'idle') return;
           this.translatedCount++;
           if (cached) this.cachedCount++;
-          renderTranslationResult(ref, translatedText, this.getConfig().display);
+          const latestDisplay = this.getConfig().display;
+          renderTranslationResult(ref, translatedText, {
+            ...latestDisplay,
+            mode: this.displayModeOverride ?? latestDisplay.mode,
+          });
           if (this.inflightCount === 0) {
             this.state = 'translated';
           }
@@ -290,7 +353,11 @@ export class PageTranslateController {
     this.cachedCount = 0;
     this.failedCount = 0;
     this.inflightCount = 0;
-    restoreAllTranslations();
+    const rootContainer = this.options.getRootContainer?.() ?? document;
+    restoreAllTranslations(rootContainer);
+    if (!this.options.getRootContainer) {
+      unmountPlainTextViewIfNeeded(document);
+    }
     this.emitStatus();
   }
 

@@ -4,4 +4,6 @@
 
 :host {
   color-scheme: light dark;
+  position: relative;
+  z-index: 2147483647;
 }

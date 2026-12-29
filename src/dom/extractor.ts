@@ -167,14 +167,19 @@ function collectLeafCardDivs(container: ParentNode): HTMLElement[] {
   return picked;
 }
 
+export interface ExtractOptions {
+  ignoreSiteRules?: boolean;
+}
+
 export function extractTranslatableBlocks(
   root: ParentNode,
   targetLang: string,
   customRules: SiteRule[],
-  scope: TranslationScope = 'smart'
+  scope: TranslationScope = 'smart',
+  options?: ExtractOptions
 ): ExtractedBlock[] {
   const hostname = window.location.hostname;
-  const matchedRule = matchSiteRule(hostname, customRules);
+  const matchedRule = options?.ignoreSiteRules ? null : matchSiteRule(hostname, customRules);
   const extraExclude = matchedRule?.excludeSelectors?.length
     ? matchedRule.excludeSelectors.join(',')
     : undefined;

@@ -26,5 +26,13 @@ export default defineConfig({
         128: 'icon/inactive-128.png',
       },
     },
+    commands: {
+      'toggle-reader-mode': {
+        suggested_key: {
+          default: 'Alt+R',
+        },
+        description: '开启或退出双语阅读模式',
+      },
+    },
   },
 });

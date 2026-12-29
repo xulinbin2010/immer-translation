@@ -14,6 +14,7 @@ import type {
 } from '../src/types/message';
 import type { BatchTranslationItem, BatchTranslationResultItem } from '../src/types/translation';
 import { sha256Hex } from '../src/utils/hash';
+import { isSupportedPageUrl } from '../src/utils/urlPolicy';
 
 const ACTIVE_ICON_PATHS = {
   16: 'icon/16.png',
@@ -29,25 +30,8 @@ const INACTIVE_ICON_PATHS = {
   128: 'icon/inactive-128.png',
 };
 
-function isInjectableUrl(url?: string): boolean {
-  if (!url || !/^https?:\/\//i.test(url)) return false;
-  try {
-    const u = new URL(url);
-    if (
-      u.hostname === 'chromewebstore.google.com' ||
-      (u.hostname === 'chrome.google.com' && u.pathname.startsWith('/webstore')) ||
-      (u.hostname === 'microsoftedge.microsoft.com' && u.pathname.startsWith('/addons'))
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 async function injectContentScriptsToTab(tabId: number, url?: string): Promise<boolean> {
-  if (!isInjectableUrl(url)) return false;
+  if (!isSupportedPageUrl(url)) return false;
   try {
     await chrome.scripting.insertCSS({
       target: { tabId },
@@ -57,7 +41,7 @@ async function injectContentScriptsToTab(tabId: number, url?: string): Promise<b
       target: { tabId },
       files: ['content-scripts/content.js'],
     });
-    if (url && /(^|\.)youtube\.com/i.test(new URL(url).hostname)) {
+    if (url && /^https?:\/\//i.test(url) && /(^|\.)youtube\.com/i.test(new URL(url).hostname)) {
       await chrome.scripting
         .executeScript({
           target: { tabId },
@@ -253,6 +237,16 @@ export default defineBackground(() => {
       );
       chrome.contextMenus.create(
         {
+          id: 'it-toggle-reader',
+          title: 'ImmerTranslate：双语阅读模式',
+          contexts: ['page'],
+        },
+        () => {
+          void chrome.runtime.lastError;
+        }
+      );
+      chrome.contextMenus.create(
+        {
           id: 'it-translate-selection',
           title: 'ImmerTranslate：翻译选中文本',
           contexts: ['selection'],
@@ -263,9 +257,24 @@ export default defineBackground(() => {
       );
     });
 
-    // Auto-inject into already-open regular tabs so users don't have to manually refresh them
-    void chrome.tabs
-      .query({ url: ['http://*/*', 'https://*/*'] })
+    // Auto-inject into already-open regular tabs (and file:// tabs if permitted)
+    const getAutoInjectPatterns = async (): Promise<string[]> => {
+      const patterns = ['http://*/*', 'https://*/*'];
+      const allowFile = await new Promise<boolean>((resolve) => {
+        if (!chrome.extension?.isAllowedFileSchemeAccess) {
+          resolve(false);
+          return;
+        }
+        chrome.extension.isAllowedFileSchemeAccess((allowed) => resolve(Boolean(allowed)));
+      });
+      if (allowFile) {
+        patterns.push('file:///*');
+      }
+      return patterns;
+    };
+
+    void getAutoInjectPatterns()
+      .then((urlPatterns) => chrome.tabs.query({ url: urlPatterns }))
       .then((tabs) =>
         Promise.all(
           tabs.map((tab) =>
@@ -278,25 +287,41 @@ export default defineBackground(() => {
       .catch(() => {});
   });
 
-  chrome.contextMenus.onClicked.addListener((info, tab) => {
-    if (!tab?.id || !isInjectableUrl(tab.url)) return;
-    const cmd: TabCommand | null =
-      info.menuItemId === 'it-toggle-page'
-        ? { type: 'PAGE_TOGGLE_TRANSLATE' }
-        : info.menuItemId === 'it-translate-selection' && info.selectionText
-          ? { type: 'CONTEXT_TRANSLATE_SELECTION', payload: { text: info.selectionText } }
-          : null;
-    if (!cmd) return;
-
-    const tabId = tab.id;
+  const sendCommandWithInjectFallback = (tabId: number, url: string | undefined, cmd: TabCommand) => {
     void chrome.tabs.sendMessage(tabId, cmd).catch(async () => {
-      const ok = await injectContentScriptsToTab(tabId, tab.url);
+      const ok = await injectContentScriptsToTab(tabId, url);
       if (ok) {
         setTimeout(() => {
           void chrome.tabs.sendMessage(tabId, cmd).catch(() => {});
         }, 120);
       }
     });
+  };
+
+  chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (!tab?.id || !isSupportedPageUrl(tab.url)) return;
+    const cmd: TabCommand | null =
+      info.menuItemId === 'it-toggle-page'
+        ? { type: 'PAGE_TOGGLE_TRANSLATE' }
+        : info.menuItemId === 'it-toggle-reader'
+          ? { type: 'READER_TOGGLE' }
+          : info.menuItemId === 'it-translate-selection' && info.selectionText
+            ? { type: 'CONTEXT_TRANSLATE_SELECTION', payload: { text: info.selectionText } }
+            : null;
+    if (!cmd) return;
+
+    sendCommandWithInjectFallback(tab.id, tab.url, cmd);
+  });
+
+  chrome.commands?.onCommand?.addListener((command) => {
+    if (command !== 'toggle-reader-mode') return;
+    void chrome.tabs
+      .query({ active: true, currentWindow: true })
+      .then(([tab]) => {
+        if (!tab?.id || !isSupportedPageUrl(tab.url)) return;
+        sendCommandWithInjectFallback(tab.id, tab.url, { type: 'READER_TOGGLE' });
+      })
+      .catch(() => {});
   });
 
   chrome.runtime.onMessage.addListener((message: BackgroundRequest, sender, sendResponse) => {

@@ -4,6 +4,7 @@ import type {
   BatchTranslationResultItem,
   PageContext,
   PageStatus,
+  ReaderModeStatus,
   SelectionExplanation,
   YouTubeSubtitleStatus,
 } from './translation';
@@ -74,6 +75,8 @@ export type TabCommand =
   | { type: 'PAGE_RETRANSLATE' }
   | { type: 'YT_TOGGLE_SUBTITLES' }
   | { type: 'YT_GET_STATUS' }
+  | { type: 'READER_TOGGLE' }
+  | { type: 'READER_GET_STATUS' }
   | { type: 'CONTEXT_TRANSLATE_SELECTION'; payload: { text: string } };
 
 export type MessageResponse<T> =
@@ -101,4 +104,4 @@ export type CacheStatsResponse = {
   estimatedBytes: number;
 };
 
-export type { PageStatus, YouTubeSubtitleStatus };
+export type { PageStatus, ReaderModeStatus, YouTubeSubtitleStatus };
